@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFieldArray } from "react-hook-form";
 import { z } from "zod";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Mail, Plus, Trash2, Users, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, Mail, Plus, Trash2, Users, XCircle } from "lucide-react";
 import {
   KICKOFF_STAKEHOLDER_GROUP_META,
   KickoffStakeholderGroupEnum,
@@ -18,7 +18,7 @@ import {
 } from "@insite/shared";
 import type { ProjectSummaryDto } from "../../api/types";
 import { useAuth } from "../../lib/auth-context";
-import { formatDateTimeShort } from "../../lib/formatters";
+import { formatDateShort, formatDateTimeShort } from "../../lib/formatters";
 import { FieldError, SubmitButton, fieldA11y, invalidClass, useZodForm } from "../../lib/forms";
 import { apiErrorCode } from "../../api/process/processApi";
 import { useKickoffQuery, useMilestonesQuery } from "../../queries/contracts/useContractQueries";
@@ -30,7 +30,9 @@ import {
 } from "../../mutations/contracts/useContractMutations";
 import Loader from "../../components/Loader";
 import { DocumentPicker } from "../../components/documents/DocumentPicker";
-import { NOTICE_STATUS_META, primaryButton, secondaryButton, sectionClass, smallInput, StatusChip } from "../../components/contracts/contractUi";
+import { NOTICE_STATUS_META, primaryButton, secondaryButton, sectionClass, smallInput } from "../../components/contracts/contractUi";
+import { Dot, StatusHeader, linkAction, panelClass } from "../../components/closure/closureUi";
+import { StatusText } from "../../components/common/StatusText";
 
 /**
  * Phase 13: the kick-off meeting record: invitees by stakeholder group, the notice (one email per
@@ -55,8 +57,7 @@ export function KickoffTab({ project }: { project: ProjectSummaryDto }) {
   const q = useKickoffQuery(project.id);
   const milestones = useMilestonesQuery(project.id);
   return (
-    <div className="space-y-5">
-      <p className="text-xs text-slate-500">Invitees by stakeholder group, the notice, attendance and quorum, and the signed minutes.</p>
+    <div className="space-y-4">
       {q.isLoading ? (
         <Loader />
       ) : q.isError || !q.data ? (
@@ -65,7 +66,7 @@ export function KickoffTab({ project }: { project: ProjectSummaryDto }) {
         </div>
       ) : (
         <>
-          <KickoffSequence k={q.data} milestones={milestones.data ?? null} />
+          {!q.data.meeting?.heldAt && <KickoffSequence k={q.data} milestones={milestones.data ?? null} />}
           <KickoffBody projectId={project.id} k={q.data} />
         </>
       )}
@@ -161,18 +162,14 @@ function KickoffBody({ projectId, k }: { projectId: string; k: ProjectKickoffDto
 
   return (
     <>
-      <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700 flex flex-wrap gap-x-6 gap-y-1">
-        <span>
-          Planned kick-off: <span className="font-semibold">{k.plannedKickoffDate ?? "not set"}</span>
-        </span>
-        <span>Notice at least {k.noticeLeadDays} day(s) before</span>
-        <span>
-          Quorum:{" "}
-          {k.requiredStakeholderGroups.length === 0
-            ? "no rule"
-            : `one attendee from each of ${k.requiredStakeholderGroups.map((g) => KICKOFF_STAKEHOLDER_GROUP_META[g].label.toLowerCase()).join(", ")}`}
-        </span>
-      </div>
+      {!held && (
+        <p className="px-1 text-xs text-slate-600">
+          {k.plannedKickoffDate ? <>Planned for <span className="font-semibold text-slate-800">{formatDateShort(k.plannedKickoffDate)}</span>. </> : null}
+          Send the notice at least {k.noticeLeadDays} day{k.noticeLeadDays === 1 ? "" : "s"} before.
+          {k.requiredStakeholderGroups.length > 0 &&
+            ` Quorum: one attendee from each of ${k.requiredStakeholderGroups.map((g) => KICKOFF_STAKEHOLDER_GROUP_META[g].label.toLowerCase()).join(", ")}.`}
+        </p>
+      )}
 
       {/* Needs pipeline N0: warnings about the plan (e.g. kick-off later than 14 days after award). Never a block. */}
       {k.warnings.map((w) => (
@@ -498,8 +495,7 @@ function NoticeSection({ projectId, meeting, canManage }: { projectId: string; m
         )}
       </div>
       <p className="text-[11px] text-slate-500">
-        One email per invitee with the date, place and briefing pack. The status shows what the mail service accepted; it does not show
-        whether anyone opened it.
+        One email per invitee with the date, place and briefing pack. The status is what the mail service accepted, not whether it was opened.
       </p>
       {waiver && (
         <form
@@ -757,49 +753,81 @@ function RecordHeldSection({ projectId, k, meeting }: { projectId: string; k: Pr
 function HeldSummary({ projectId, meeting }: { projectId: string; meeting: KickoffMeetingDto }) {
   const open = useOpenDocumentMutation(projectId);
   const attendedGroups = meeting.invitees.filter((i) => i.attended).map((i) => i.stakeholderGroup);
+  const attendedCount = meeting.invitees.filter((i) => i.attended).length;
   return (
-    <section className={sectionClass} aria-label="Meeting held">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-900">Held {formatDateTimeShort(meeting.heldAt)}</h2>
-        {meeting.quorumMet ? (
-          <StatusChip label="Quorum met" cls="bg-emerald-50 text-emerald-800 border-emerald-200" />
-        ) : meeting.quorumWaivedReason ? (
-          <StatusChip label="Held without quorum" cls="bg-amber-50 text-amber-800 border-amber-200" title={meeting.quorumWaivedReason} />
-        ) : null}
-      </div>
-      <p className="text-[11px] text-slate-500">
-        Scheduled {formatDateTimeShort(meeting.scheduledAt)}
-        {meeting.location ? ` · ${meeting.location}` : ""}
-        {meeting.noticeSentAt ? ` · notice sent ${formatDateTimeShort(meeting.noticeSentAt)}` : " · notice not sent through the platform"}
-      </p>
-      {meeting.quorumWaivedReason && <p className="text-xs text-amber-800">Without quorum because: {meeting.quorumWaivedReason}</p>}
-      <QuorumList required={meeting.requiredStakeholderGroups} attendedGroups={attendedGroups} invited={meeting.invitees.map((i) => i.stakeholderGroup)} />
-      <div className="text-xs">
-        Minutes:{" "}
-        {meeting.minutesDocumentId ? (
-          <button type="button" className="font-semibold text-brand-primary hover:underline" onClick={() => open.mutate({ documentId: meeting.minutesDocumentId! })}>
-            {meeting.minutesDocumentTitle ?? "Open"}
-          </button>
-        ) : (
-          <span className="text-slate-500">not attached</span>
-        )}
-        {meeting.minutesDocumentId && (
-          <Link to={`/app/projects/${projectId}/documents?documentId=${meeting.minutesDocumentId}`} className="ml-2 text-[11px] text-slate-500 hover:underline">
-            Sign-offs
-          </Link>
-        )}
-      </div>
-      <ul className="divide-y divide-slate-100">
-        {meeting.invitees.map((i) => (
-          <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-xs">
-            <span>
-              <span className="font-semibold text-slate-900">{i.name}</span>
-              <span className="text-slate-500"> · {KICKOFF_STAKEHOLDER_GROUP_META[i.stakeholderGroup].label}</span>
+    <section className={`${panelClass} space-y-4`} aria-labelledby="kickoff-held-heading">
+      <StatusHeader
+        icon={<Users className="h-5 w-5" />}
+        title="Kick-off meeting"
+        titleId="kickoff-held-heading"
+        status={
+          <>
+            <StatusText label={`Held ${formatDateTimeShort(meeting.heldAt)}`} tone="good" />
+            {(meeting.quorumMet || meeting.quorumWaivedReason) && <Dot />}
+            {meeting.quorumMet ? (
+              <span>Quorum met</span>
+            ) : meeting.quorumWaivedReason ? (
+              <StatusText label="Held without quorum" tone="pending" />
+            ) : null}
+          </>
+        }
+        help={[meeting.location, meeting.noticeSentAt ? `notice sent ${formatDateShort(meeting.noticeSentAt)}` : "notice not sent through the platform"]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+
+      <dl className="grid gap-x-3 gap-y-2 text-xs sm:grid-cols-[6.5rem_1fr]">
+        <dt className="text-slate-500">Minutes</dt>
+        <dd>
+          {meeting.minutesDocumentId ? (
+            <>
+              <button type="button" className={linkAction} onClick={() => open.mutate({ documentId: meeting.minutesDocumentId! })}>
+                {meeting.minutesDocumentTitle ?? "Open the minutes"}
+              </button>
+              <Link to={`/app/projects/${projectId}/documents?documentId=${meeting.minutesDocumentId}`} className="ml-3 text-slate-500 hover:underline">
+                Sign-offs
+              </Link>
+            </>
+          ) : (
+            <span className="font-semibold text-amber-800">
+              Not attached yet.{" "}
+              <Link to={`/app/projects/${projectId}/documents?type=KICKOFF_MINUTES`} className="font-normal text-brand-primary hover:underline">
+                Open documents
+              </Link>
             </span>
-            <span className={`text-[11px] font-semibold ${i.attended ? "text-emerald-700" : "text-slate-500"}`}>{i.attended ? "Attended" : "Absent"}</span>
-          </li>
-        ))}
-      </ul>
+          )}
+        </dd>
+        {meeting.quorumWaivedReason && (
+          <>
+            <dt className="text-slate-500">Without quorum</dt>
+            <dd className="space-y-1.5">
+              <p className="text-amber-800">{meeting.quorumWaivedReason}</p>
+              <QuorumList required={meeting.requiredStakeholderGroups} attendedGroups={attendedGroups} invited={meeting.invitees.map((i) => i.stakeholderGroup)} />
+            </dd>
+          </>
+        )}
+      </dl>
+
+      <details className="group border-t border-slate-100 pt-3">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />
+          Attendance
+          <span className="font-normal text-slate-500">
+            {attendedCount} of {meeting.invitees.length} attended
+          </span>
+        </summary>
+        <ul className="mt-2 divide-y divide-slate-100 pl-5">
+          {meeting.invitees.map((i) => (
+            <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+              <span>
+                <span className="font-semibold text-slate-900">{i.name}</span>
+                <span className="text-slate-500"> · {KICKOFF_STAKEHOLDER_GROUP_META[i.stakeholderGroup].label}</span>
+              </span>
+              <span className={`text-[11px] font-semibold ${i.attended ? "text-emerald-700" : "text-slate-500"}`}>{i.attended ? "Attended" : "Absent"}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   );
 }

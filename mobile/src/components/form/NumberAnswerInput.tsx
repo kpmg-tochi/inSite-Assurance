@@ -11,13 +11,14 @@ export interface NumberAnswerInputProps {
   value: VisitFormAnswerInput['value'];
   readOnly: boolean;
   onChange: (value: number | null) => void;
+  onBlur?: () => void;
 }
 
 /**
  * NUMBER (with its unit, range and, on supply questions, "of {planned} {uom}") and PERCENTAGE (0–100).
  * The typed text stays local; the answer holds a number or nothing.
  */
-export function NumberAnswerInput({ field, block, label, value, readOnly, onChange }: NumberAnswerInputProps) {
+export function NumberAnswerInput({ field, block, label, value, readOnly, onChange, onBlur }: NumberAnswerInputProps) {
   const [text, setText] = useState(numberToText(value));
   const parsed = parseNumberText(text);
   const percent = field.type === 'PERCENTAGE';
@@ -41,6 +42,7 @@ export function NumberAnswerInput({ field, block, label, value, readOnly, onChan
           keyboardType={allowNegative ? 'numbers-and-punctuation' : 'decimal-pad'}
           value={text}
           onChangeText={onText}
+          onBlur={onBlur}
           placeholder={percent ? '0 to 100' : 'Number'}
           accessibilityLabel={[label, suffix ? `in ${suffix}` : null, planned].filter(Boolean).join(', ')}
         />

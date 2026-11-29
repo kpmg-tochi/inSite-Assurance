@@ -12,13 +12,14 @@ export interface DateAnswerInputProps {
   /** The project zone: "Today" is the project's today. */
   timeZone: string | null;
   onChange: (value: string | null) => void;
+  onBlur?: () => void;
 }
 
 /**
  * DATE: typed as YYYY-MM-DD or DD/MM/YYYY, with Today and one-day steps (no date picker dependency;
  * D-R5.1). Stored as YYYY-MM-DD.
  */
-export function DateAnswerInput({ label, value, readOnly, timeZone, onChange }: DateAnswerInputProps) {
+export function DateAnswerInput({ label, value, readOnly, timeZone, onChange, onBlur }: DateAnswerInputProps) {
   const stored = typeof value === 'string' ? value : '';
   const [text, setText] = useState(stored);
   const invalid = text.trim() !== '' && parseDateText(text) === null;
@@ -41,6 +42,7 @@ export function DateAnswerInput({ label, value, readOnly, timeZone, onChange }: 
           editable={!readOnly}
           value={text}
           onChangeText={onText}
+          onBlur={onBlur}
           placeholder="YYYY-MM-DD"
           keyboardType="numbers-and-punctuation"
           accessibilityLabel={`${label}, date as year, month, day`}

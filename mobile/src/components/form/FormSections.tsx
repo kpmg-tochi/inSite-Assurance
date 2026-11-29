@@ -92,6 +92,8 @@ export interface FormSectionHandlers {
   onRemoveCapture: (path: string, clientCaptureId: string) => void;
   onPickFromSiteLog?: (field: VisitFormSnapshotField, slot: PhotoSlot) => void;
   onVoiceRecorded: (field: VisitFormSnapshotField, result: VoiceRecordingResult) => void;
+  /** The officer left a question's text, number, date or comment input (validation timing, 2026-11-29). */
+  onBlurField?: (path: string) => void;
 }
 
 /** One section: its title and description, then a card per question, then whether it is complete. */
@@ -100,6 +102,7 @@ export function FormSectionBody({
   block,
   answers,
   issues,
+  shownIssues,
   facts,
   captures,
   readOnly,
@@ -112,7 +115,10 @@ export function FormSectionBody({
   screen: FormScreen;
   block: VisitFormSnapshotBlock;
   answers: VisitFormAnswerInput[];
+  /** Every issue of the section (completeness). */
   issues: FormIssue[] | undefined;
+  /** The issues to show on the questions (touched ones, or all once the officer asked); defaults to `issues`. */
+  shownIssues?: FormIssue[];
   facts: Map<string, PhoneCaptureFact>;
   captures: Map<string, CaptureRecord>;
   readOnly: boolean;
@@ -145,7 +151,7 @@ export function FormSectionBody({
           field={field}
           block={block}
           answer={answerFor(answers, field.path)}
-          issues={issues}
+          issues={shownIssues ?? issues}
           facts={facts}
           captures={captures}
           readOnly={readOnly}
@@ -157,15 +163,28 @@ export function FormSectionBody({
           onRemoveCapture={handlers.onRemoveCapture}
           onPickFromSiteLog={readOnly || !handlers.onPickFromSiteLog ? undefined : handlers.onPickFromSiteLog}
           onVoiceRecorded={handlers.onVoiceRecorded}
+          onBlurField={handlers.onBlurField}
         />
       ))}
 
       {!readOnly && (
-        <Text style={[formStyles.meta, issues?.length ? { color: FORM_COLORS.error } : { color: FORM_COLORS.ok }]} accessibilityLiveRegion="polite">
-          {issues?.length ? `${issues.length} thing${issues.length === 1 ? '' : 's'} to fix in this section` : 'This section is complete'}
-        </Text>
+        <SectionCompleteness total={issues?.length ?? 0} shown={(shownIssues ?? issues)?.length ?? 0} />
       )}
     </>
+  );
+}
+
+/**
+ * Whether the section is complete. Issues nobody has been shown yet (nothing touched, no "show what
+ * is incomplete") are counted in neutral words, not as errors (validation timing, 2026-11-29).
+ */
+function SectionCompleteness({ total, shown }: { total: number; shown: number }) {
+  const color = total === 0 ? FORM_COLORS.ok : shown > 0 ? FORM_COLORS.error : FORM_COLORS.muted;
+  const text = total === 0 ? 'This section is complete' : shown > 0 ? `${shown} thing${shown === 1 ? '' : 's'} to fix in this section` : 'Not complete yet';
+  return (
+    <Text style={[formStyles.meta, { color }]} accessibilityLiveRegion="polite">
+      {text}
+    </Text>
   );
 }
 

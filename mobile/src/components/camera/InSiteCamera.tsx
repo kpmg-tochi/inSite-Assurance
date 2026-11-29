@@ -24,6 +24,7 @@ import { readHeading, startHeadingWatch } from "../../services/headingService";
 import { compressPhoto } from "../../services/photoCompressor";
 import { assessCapturedImageQuality } from "./qualityAssessment";
 import { PHOTO_SAFEGUARDING_HINT } from "../../utils/personaCopy";
+import { InSiteLoader } from "../common/InSiteLoader";
 import type {
   CameraCaptureResult,
   CameraFlashSetting,
@@ -203,7 +204,7 @@ export const InSiteCamera = forwardRef<InSiteCameraHandle, InSiteCameraProps>(
     if (!permission) {
       return (
         <View style={styles.permissionContainer}>
-          <ActivityIndicator size="large" color="#FFBF00" />
+          <InSiteLoader white size="lg" inline accessibilityLabel="Starting the camera" />
           <Text style={styles.permissionSubtitle}>
             Initializing camera hardware...
           </Text>

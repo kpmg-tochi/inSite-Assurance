@@ -33,6 +33,8 @@ export interface FormFieldCardProps {
   onRemoveCapture: (path: string, clientCaptureId: string) => void;
   onPickFromSiteLog?: (field: VisitFormSnapshotField, slot: PhotoSlot, left: number) => void;
   onVoiceRecorded: (field: VisitFormSnapshotField, result: VoiceRecordingResult) => void;
+  /** The officer left this question's input (its "To fix" lines may show from now on). */
+  onBlurField?: (path: string) => void;
 }
 
 /**
@@ -52,6 +54,7 @@ export function FormFieldCard(props: FormFieldCardProps) {
   const photoModel = photoFieldModel(field, answer, facts);
   const own = issuesFor(issues, field.path);
   const set = (v: VisitFormAnswerInput['value']) => props.onValue(field.path, v);
+  const blur = () => props.onBlurField?.(field.path);
   const isCaptureType = field.type === 'PHOTO' || field.type === 'VOICE_NOTE';
   const showComment = commentVisible(notes, answer, commentOpened);
 
@@ -59,11 +62,11 @@ export function FormFieldCard(props: FormFieldCardProps) {
   switch (field.type) {
     case 'SHORT_TEXT':
     case 'LONG_TEXT':
-      input = <TextAnswerInput label={a11yLabel} long={field.type === 'LONG_TEXT'} value={value} readOnly={readOnly} onChange={set} />;
+      input = <TextAnswerInput label={a11yLabel} long={field.type === 'LONG_TEXT'} value={value} readOnly={readOnly} onChange={set} onBlur={blur} />;
       break;
     case 'NUMBER':
     case 'PERCENTAGE':
-      input = <NumberAnswerInput field={field} block={block} label={a11yLabel} value={value} readOnly={readOnly} onChange={set} />;
+      input = <NumberAnswerInput field={field} block={block} label={a11yLabel} value={value} readOnly={readOnly} onChange={set} onBlur={blur} />;
       break;
     case 'YES_NO':
       input = <YesNoInput label={a11yLabel} allowNa={field.allowNa} value={value} readOnly={readOnly} recheck={Boolean(recheck)} onChange={set} />;
@@ -77,7 +80,7 @@ export function FormFieldCard(props: FormFieldCardProps) {
       );
       break;
     case 'DATE':
-      input = <DateAnswerInput label={a11yLabel} value={value} readOnly={readOnly} timeZone={timeZone} onChange={set} />;
+      input = <DateAnswerInput label={a11yLabel} value={value} readOnly={readOnly} timeZone={timeZone} onChange={set} onBlur={blur} />;
       break;
     case 'RATING_1_5':
       input = (
@@ -163,6 +166,7 @@ export function FormFieldCard(props: FormFieldCardProps) {
             editable={!readOnly}
             value={answer?.comment ?? ''}
             onChangeText={(t) => props.onComment(field.path, t.length > 0 ? t : null)}
+            onBlur={blur}
             maxLength={2000}
             placeholder={notes.commentNeeded ? 'Needed' : 'Comment'}
             accessibilityLabel={`${notes.commentLabel}, ${a11yLabel}`}

@@ -5,12 +5,16 @@ import type { NeedsCycleDto, NeedsCycleSummaryDto } from "@insite/shared";
 import { CustomSelect } from "../../components/common/CustomSelect";
 import { Tabs, TabPanel, type TabItem } from "../../components/common/Tabs";
 import { primaryButton } from "../../components/contracts/contractUi";
-import { DeadlineStrip } from "../../components/needs/DeadlineStrip";
+import { CycleTimelineButton } from "../../components/needs/DeadlineStrip";
 import { OpenCycleDialog } from "../../components/needs/OpenCycleDialog";
 import { NeedsUploadDialog } from "../../components/needs/NeedsUploadDialog";
 import { EmptyPanel, money } from "../../components/needs/needsUi";
 import { stateName } from "../../components/approvedLists/approvedListUi";
-import { useNeedsCycleQuery, useNeedsCyclesQuery, useNeedsOptionsQuery } from "../../queries/needs/useNeedsQueries";
+import {
+  useNeedsCycleQuery,
+  useNeedsCyclesQuery,
+  useNeedsOptionsQuery,
+} from "../../queries/needs/useNeedsQueries";
 import { useAuth } from "../../lib/auth-context";
 import { ApprovedListsTab } from "./ApprovedListsTab";
 import { ProposedProjectsTab } from "./ProposedProjectsTab";
@@ -20,7 +24,14 @@ import { ApprovalsTab } from "../../components/needs/submissions/ApprovalsTab";
 import { FundingTab } from "../../components/needs/funding/FundingTab";
 import { ProcurementPlanTab } from "../../components/needs/funding/ProcurementPlanTab";
 
-type TabId = "proposals" | "prioritisation" | "approvals" | "funding" | "procurement" | "documents" | "approved-lists";
+type TabId =
+  | "proposals"
+  | "prioritisation"
+  | "approvals"
+  | "funding"
+  | "procurement"
+  | "documents"
+  | "approved-lists";
 
 const TAB_LABELS: Record<TabId, string> = {
   proposals: "Proposed projects",
@@ -32,7 +43,14 @@ const TAB_LABELS: Record<TabId, string> = {
   "approved-lists": "Approved lists",
 };
 
-const CYCLE_TABS: readonly TabId[] = ["proposals", "prioritisation", "approvals", "funding", "procurement", "documents"];
+const CYCLE_TABS: readonly TabId[] = [
+  "proposals",
+  "prioritisation",
+  "approvals",
+  "funding",
+  "procurement",
+  "documents",
+];
 const TAB_PREFIX = "needs-assessment";
 /** Parameters of the Approved lists tab: an old link that carries them opens that tab. */
 const APPROVED_LIST_PARAMS = ["year", "list", "kind", "state", "match", "q"];
@@ -57,12 +75,22 @@ export function NeedsAssessmentPage() {
   return <PipelinePage canLists={hasPermission("approved_lists:view")} />;
 }
 
-function PageHeading({ children, actions }: { children?: React.ReactNode; actions?: React.ReactNode }) {
+function PageHeading({
+  children,
+  actions,
+}: {
+  children?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-lg font-bold text-slate-900">Needs assessment</h2>
-        {children ?? <p className="text-xs text-slate-500">Each year's proposed and approved school projects.</p>}
+        {children ?? (
+          <p className="text-xs text-slate-500">
+            Each year's proposed and approved school projects.
+          </p>
+        )}
       </div>
       {actions}
     </div>
@@ -82,7 +110,10 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
   const [openDialog, setOpenDialog] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  const cycles = useMemo(() => [...(cyclesQuery.data ?? [])].sort(byCycleOrder), [cyclesQuery.data]);
+  const cycles = useMemo(
+    () => [...(cyclesQuery.data ?? [])].sort(byCycleOrder),
+    [cyclesQuery.data],
+  );
   const requested = params.get("cycle");
   const selected =
     cycles.find((c) => c.id === requested) ??
@@ -90,12 +121,20 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
     cycles[0] ??
     null;
   const cycleQuery = useNeedsCycleQuery(selected?.id);
-  const cycle = cycleQuery.data && cycleQuery.data.id === selected?.id ? cycleQuery.data : null;
+  const cycle =
+    cycleQuery.data && cycleQuery.data.id === selected?.id
+      ? cycleQuery.data
+      : null;
 
-  const canOpen = hasPermission("needs:manage_cycle") && (optionsQuery.data?.programmes.some((p) => p.canOpen) ?? false);
+  const canOpen =
+    hasPermission("needs:manage_cycle") &&
+    (optionsQuery.data?.programmes.some((p) => p.canOpen) ?? false);
   // Writes need the permission and the cycle's own organisation (wave 2 decision 1; the server checks too).
-  const ownsCycle = Boolean(cycle && user && user.organizationId === cycle.owningOrganizationId);
-  const canUpload = ownsCycle && hasPermission("needs:submit") && cycle?.status === "OPEN";
+  const ownsCycle = Boolean(
+    cycle && user && user.organizationId === cycle.owningOrganizationId,
+  );
+  const canUpload =
+    ownsCycle && hasPermission("needs:submit") && cycle?.status === "OPEN";
   const canManageCycle = ownsCycle && hasPermission("needs:manage_cycle");
 
   // Wave 4 (C4): "New proposed project" lands here with `?upload=1`: open the upload on the cycle, once.
@@ -109,11 +148,19 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
   }, [wantsUpload, cycle, canUpload, params, setParams]);
 
   // Tabs: the cycle tabs once a cycle exists, and the approved lists for their readers.
-  const visible: TabId[] = [...(selected ? CYCLE_TABS : []), ...(canLists ? (["approved-lists"] as TabId[]) : [])];
+  const visible: TabId[] = [
+    ...(selected ? CYCLE_TABS : []),
+    ...(canLists ? (["approved-lists"] as TabId[]) : []),
+  ];
   const tabParam = params.get("tab") as TabId | null;
-  const legacyListLink = !tabParam && APPROVED_LIST_PARAMS.some((k) => params.has(k));
+  const legacyListLink =
+    !tabParam && APPROVED_LIST_PARAMS.some((k) => params.has(k));
   const active: TabId | null =
-    tabParam && visible.includes(tabParam) ? tabParam : legacyListLink && visible.includes("approved-lists") ? "approved-lists" : (visible[0] ?? null);
+    tabParam && visible.includes(tabParam)
+      ? tabParam
+      : legacyListLink && visible.includes("approved-lists")
+        ? "approved-lists"
+        : (visible[0] ?? null);
 
   const setTab = (id: TabId) => {
     const next = new URLSearchParams();
@@ -133,8 +180,16 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
   const tabs: TabItem<TabId>[] = visible.map((id) => ({
     id,
     // Wave 4: the Funding tab is the BEAP for a Matching Grants cycle.
-    label: id === "funding" && cycle?.fundingGate === "BEAP_APPROVAL" ? "BEAP" : TAB_LABELS[id],
-    count: id === "proposals" && cycle ? cycle.proposalCount : id === "documents" && cycle ? cycle.documents.length : null,
+    label:
+      id === "funding" && cycle?.fundingGate === "BEAP_APPROVAL"
+        ? "BEAP"
+        : TAB_LABELS[id],
+    count:
+      id === "proposals" && cycle
+        ? cycle.proposalCount
+        : id === "documents" && cycle
+          ? cycle.documents.length
+          : null,
   }));
 
   return (
@@ -142,19 +197,27 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
       <PageHeading
         actions={
           canOpen ? (
-            <button type="button" className={primaryButton} onClick={() => setOpenDialog(true)}>
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => setOpenDialog(true)}
+            >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Open a cycle
             </button>
           ) : undefined
         }
       >
         <p className="text-xs text-slate-500">
-          The annual cycle: proposed projects are uploaded, validated, costed, prioritised and approved before they become projects.
+          The annual cycle: proposed projects are uploaded, validated, costed,
+          prioritised and approved before they become projects.
         </p>
       </PageHeading>
 
       {cyclesQuery.isLoading && (
-        <div role="status" className="h-24 animate-pulse rounded-2xl bg-slate-100 motion-reduce:animate-none">
+        <div
+          role="status"
+          className="h-24 animate-pulse rounded-2xl bg-slate-100 motion-reduce:animate-none"
+        >
           <span className="sr-only">Loading the cycles…</span>
         </div>
       )}
@@ -169,7 +232,11 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
           title="No needs assessment cycle yet"
           action={
             canOpen ? (
-              <button type="button" className={primaryButton} onClick={() => setOpenDialog(true)}>
+              <button
+                type="button"
+                className={primaryButton}
+                onClick={() => setOpenDialog(true)}
+              >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Open a cycle
               </button>
             ) : undefined
@@ -181,31 +248,71 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
         </EmptyPanel>
       )}
 
-      {selected && <CyclePicker cycles={cycles} selected={selected} onSelect={selectCycle} />}
+      {selected && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CyclePicker
+            cycles={cycles}
+            selected={selected}
+            onSelect={selectCycle}
+          />
+          {cycle && (
+            <CycleTimelineButton
+              cycle={cycle}
+              title={[
+                `Intervention year ${selected.interventionYear}`,
+                selected.projectTypeName,
+                selected.stateCode ? stateName(selected.stateCode) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          )}
+        </div>
+      )}
       {selected && cycleQuery.isError && (
         <p role="alert" className="text-xs font-medium text-rose-700">
           This cycle could not be loaded.
         </p>
       )}
-      {cycle && <CycleFacts cycle={cycle} />}
-      {cycle && <DeadlineStrip cycle={cycle} />}
+      {/* {cycle && <CycleFacts cycle={cycle} />} */}
 
       {active && (
         <>
-          <Tabs tabs={tabs} active={active} onChange={setTab} label="Needs assessment" idPrefix={TAB_PREFIX} />
+          <Tabs
+            tabs={tabs}
+            active={active}
+            onChange={setTab}
+            label="Needs assessment"
+            idPrefix={TAB_PREFIX}
+          />
           <TabPanel idPrefix={TAB_PREFIX} id={active}>
             {active === "approved-lists" && <ApprovedListsTab />}
             {active !== "approved-lists" && !cycle && selected && (
-              <div role="status" className="h-40 animate-pulse rounded-2xl bg-slate-100 motion-reduce:animate-none">
+              <div
+                role="status"
+                className="h-40 animate-pulse rounded-2xl bg-slate-100 motion-reduce:animate-none"
+              >
                 <span className="sr-only">Loading the cycle…</span>
               </div>
             )}
-            {cycle && active === "proposals" && <ProposedProjectsTab cycle={cycle} canUpload={canUpload} onUpload={() => setUploadOpen(true)} />}
-            {cycle && active === "prioritisation" && <PrioritisationTab cycle={cycle} />}
+            {cycle && active === "proposals" && (
+              <ProposedProjectsTab
+                cycle={cycle}
+                canUpload={canUpload}
+                onUpload={() => setUploadOpen(true)}
+              />
+            )}
+            {cycle && active === "prioritisation" && (
+              <PrioritisationTab cycle={cycle} />
+            )}
             {cycle && active === "approvals" && <ApprovalsTab cycle={cycle} />}
             {cycle && active === "funding" && <FundingTab cycle={cycle} />}
-            {cycle && active === "procurement" && <ProcurementPlanTab cycle={cycle} />}
-            {cycle && active === "documents" && <CycleDocumentsTab cycle={cycle} canManage={canManageCycle} />}
+            {cycle && active === "procurement" && (
+              <ProcurementPlanTab cycle={cycle} />
+            )}
+            {cycle && active === "documents" && (
+              <CycleDocumentsTab cycle={cycle} canManage={canManageCycle} />
+            )}
           </TabPanel>
         </>
       )}
@@ -222,33 +329,72 @@ function PipelinePage({ canLists }: { canLists: boolean }) {
           }}
         />
       )}
-      {uploadOpen && cycle && <NeedsUploadDialog cycleId={cycle.id} onClose={() => setUploadOpen(false)} />}
+      {uploadOpen && cycle && (
+        <NeedsUploadDialog
+          cycleId={cycle.id}
+          onClose={() => setUploadOpen(false)}
+        />
+      )}
     </div>
   );
 }
 
 /** Year, programme and (for State-level programmes) State; each choice lands on an existing cycle. */
-function CyclePicker({ cycles, selected, onSelect }: { cycles: NeedsCycleSummaryDto[]; selected: NeedsCycleSummaryDto; onSelect: (id: string) => void }) {
+function CyclePicker({
+  cycles,
+  selected,
+  onSelect,
+}: {
+  cycles: NeedsCycleSummaryDto[];
+  selected: NeedsCycleSummaryDto;
+  onSelect: (id: string) => void;
+}) {
   const years = [...new Set(cycles.map((c) => c.interventionYear))];
-  const inYear = cycles.filter((c) => c.interventionYear === selected.interventionYear);
-  const programmes = [...new Map(inYear.map((c) => [c.projectTypeId, c.projectTypeName])).entries()];
-  const inProgramme = inYear.filter((c) => c.projectTypeId === selected.projectTypeId);
+  const inYear = cycles.filter(
+    (c) => c.interventionYear === selected.interventionYear,
+  );
+  const programmes = [
+    ...new Map(
+      inYear.map((c) => [c.projectTypeId, c.projectTypeName]),
+    ).entries(),
+  ];
+  const inProgramme = inYear.filter(
+    (c) => c.projectTypeId === selected.projectTypeId,
+  );
   const states = inProgramme.filter((c) => c.stateCode);
 
-  const pick = (match: (c: NeedsCycleSummaryDto) => boolean, prefer?: (c: NeedsCycleSummaryDto) => boolean) => {
+  const pick = (
+    match: (c: NeedsCycleSummaryDto) => boolean,
+    prefer?: (c: NeedsCycleSummaryDto) => boolean,
+  ) => {
     const pool = cycles.filter(match);
-    const chosen = (prefer && pool.find(prefer)) ?? pool.find((c) => c.status === "OPEN") ?? pool[0];
+    const chosen =
+      (prefer && pool.find(prefer)) ??
+      pool.find((c) => c.status === "OPEN") ??
+      pool[0];
     if (chosen) onSelect(chosen.id);
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Cycle">
+    <div
+      className="flex flex-wrap items-center gap-2"
+      role="group"
+      aria-label="Cycle"
+    >
       <div className="w-48">
         <CustomSelect
           ariaLabel="Intervention year"
           value={String(selected.interventionYear)}
-          onChange={(v) => pick((c) => c.interventionYear === Number(v), (c) => c.projectTypeId === selected.projectTypeId)}
-          options={years.map((y) => ({ value: String(y), label: `Intervention year ${y}` }))}
+          onChange={(v) =>
+            pick(
+              (c) => c.interventionYear === Number(v),
+              (c) => c.projectTypeId === selected.projectTypeId,
+            )
+          }
+          options={years.map((y) => ({
+            value: String(y),
+            label: `Intervention year ${y}`,
+          }))}
           size="sm"
         />
       </div>
@@ -256,7 +402,13 @@ function CyclePicker({ cycles, selected, onSelect }: { cycles: NeedsCycleSummary
         <CustomSelect
           ariaLabel="Programme"
           value={selected.projectTypeId}
-          onChange={(v) => pick((c) => c.interventionYear === selected.interventionYear && c.projectTypeId === v)}
+          onChange={(v) =>
+            pick(
+              (c) =>
+                c.interventionYear === selected.interventionYear &&
+                c.projectTypeId === v,
+            )
+          }
           options={programmes.map(([id, name]) => ({ value: id, label: name }))}
           size="sm"
         />
@@ -267,7 +419,11 @@ function CyclePicker({ cycles, selected, onSelect }: { cycles: NeedsCycleSummary
             ariaLabel="State"
             value={selected.id}
             onChange={(v) => onSelect(v)}
-            options={states.map((c) => ({ value: c.id, label: stateName(c.stateCode), description: c.status === "OPEN" ? "Open" : "Closed" }))}
+            options={states.map((c) => ({
+              value: c.id,
+              label: stateName(c.stateCode),
+              description: c.status === "OPEN" ? "Open" : "Closed",
+            }))}
             size="sm"
             searchable={states.length > 8}
           />
@@ -277,7 +433,11 @@ function CyclePicker({ cycles, selected, onSelect }: { cycles: NeedsCycleSummary
   );
 }
 
-const CYCLE_STATUS_TEXT: Record<NeedsCycleDto["status"], string> = { DRAFT: "Draft", OPEN: "Open", CLOSED: "Closed" };
+const CYCLE_STATUS_TEXT: Record<NeedsCycleDto["status"], string> = {
+  DRAFT: "Draft",
+  OPEN: "Open",
+  CLOSED: "Closed",
+};
 
 function CycleFacts({ cycle }: { cycle: NeedsCycleDto }) {
   return (
@@ -285,8 +445,18 @@ function CycleFacts({ cycle }: { cycle: NeedsCycleDto }) {
       <Fact label="Status" value={CYCLE_STATUS_TEXT[cycle.status]} />
       <Fact label="Owner" value={cycle.owningOrganizationName} />
       <Fact label="Proposed projects" value={String(cycle.proposalCount)} />
-      <Fact label="Indicative ceiling" value={money(cycle.indicativeCeilingNgn)} />
-      <Fact label="Costing standard" value={cycle.costingStandardVersion ? `Version ${cycle.costingStandardVersion}` : "–"} />
+      <Fact
+        label="Indicative ceiling"
+        value={money(cycle.indicativeCeilingNgn)}
+      />
+      <Fact
+        label="Costing standard"
+        value={
+          cycle.costingStandardVersion
+            ? `Version ${cycle.costingStandardVersion}`
+            : "–"
+        }
+      />
       <Fact label="Template" value={cycle.templateVersion} />
     </dl>
   );

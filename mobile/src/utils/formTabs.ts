@@ -8,6 +8,13 @@
  * Marks are icon plus words, never colour alone. A tab the officer has not opened yet (and has not
  * answered anything in) shows a muted "not opened yet" mark instead of the warning, until the
  * officer tries to go to the review: then every incomplete tab shows the warning.
+ *
+ * Validation timing (2026-11-29, owner): nothing is flagged when a form opens. A question shows its
+ * "To fix" lines once it is touched (its answer, comment or captures changed, or the officer left
+ * its input: `withTouched`, `changedAnswerPaths`, `visibleIssues`); a tab shows its warning
+ * once the officer has left it (the tab's blur) or touched a question in it with an issue; and
+ * "Show what is incomplete" / an attempt to review or submit shows everything. Answers already in a
+ * saved draft count as touched when it is opened again (`answeredPaths`).
  */
 import type { VisitFormAnswerInput } from '@insite/shared';
 import type { DraftCheck, FormIssue, FormScreen } from './visitForm';
@@ -32,10 +39,14 @@ export interface FormTab {
 }
 
 export interface FormTabsOptions {
-  /** Tabs opened this session or already answered in (see `answeredTabKeys`). */
+  /** Tabs the officer has left this session or already answered in (see `answeredTabKeys`). */
   visited: ReadonlySet<string>;
   /** The officer tried to go to the review: every incomplete tab shows its warning. */
   showAll?: boolean;
+  /** Answer paths touched (see `withTouched`): a tab with a touched question that has an issue shows its warning. */
+  touched?: ReadonlySet<string>;
+  /** The open tab: while nothing in it is flagged its status reads "In progress", not "Not opened yet". */
+  current?: string | null;
 }
 
 type TabScreen = Pick<FormScreen, 'key' | 'title'> & Partial<Pick<FormScreen, 'kind' | 'facility'>>;
@@ -57,9 +68,12 @@ export function formTabs(screens: TabScreen[], check: Pick<DraftCheck, 'byScreen
   return screens.map((s, index) => {
     const issues = check.byScreen.get(s.key) ?? [];
     const complete = issues.length === 0;
-    const mark: TabMark = complete ? 'DONE' : opts.showAll || opts.visited.has(s.key) ? 'INCOMPLETE' : 'NOT_OPENED';
-    const statusText = mark === 'DONE' ? 'Complete' : mark === 'INCOMPLETE' ? toFixText(issues.length) : 'Not opened yet';
-    const state = mark === 'DONE' ? 'complete' : mark === 'INCOMPLETE' ? `incomplete: ${toFixText(issues.length)}` : 'incomplete, not opened yet';
+    const flagged = opts.showAll || opts.visited.has(s.key) || issues.some((i) => opts.touched?.has(i.path));
+    const mark: TabMark = complete ? 'DONE' : flagged ? 'INCOMPLETE' : 'NOT_OPENED';
+    const open = s.key === opts.current;
+    const statusText = mark === 'DONE' ? 'Complete' : mark === 'INCOMPLETE' ? toFixText(issues.length) : open ? 'In progress' : 'Not opened yet';
+    const state =
+      mark === 'DONE' ? 'complete' : mark === 'INCOMPLETE' ? `incomplete: ${toFixText(issues.length)}` : open ? 'in progress' : 'incomplete, not opened yet';
     return { key: s.key, index, title: s.title, chipTitle: tabChipTitle(s), issues, complete, mark, statusText, a11yLabel: `Section ${index + 1} of ${total}, ${s.title}, ${state}` };
   });
 }
@@ -106,6 +120,40 @@ export function answeredTabKeys(screens: Pick<FormScreen, 'key' | 'fields'>[], a
 export function withVisited(visited: ReadonlySet<string>, key: string | null | undefined): ReadonlySet<string> {
   if (!key || visited.has(key)) return visited;
   return new Set([...visited, key]);
+}
+
+// ---------------------------------------------------------------------------
+// Validation timing (2026-11-29): which issues show
+// ---------------------------------------------------------------------------
+
+/** Paths with an answer, comment or capture: touched when a saved draft is opened again. */
+export function answeredPaths(answers: VisitFormAnswerInput[]): Set<string> {
+  return new Set(answers.filter(hasContent).map((a) => a.path));
+}
+
+const answerKey = (a: VisitFormAnswerInput) => JSON.stringify([a.value ?? null, a.comment ?? null, (a.captures ?? []).map((c) => c.clientCaptureId)]);
+
+/** The answer paths whose value, comment or captures differ between two drafts. */
+export function changedAnswerPaths(before: VisitFormAnswerInput[], after: VisitFormAnswerInput[]): string[] {
+  if (before === after) return [];
+  const old = new Map(before.map((a) => [a.path, answerKey(a)]));
+  const now = new Map(after.map((a) => [a.path, answerKey(a)]));
+  const out: string[] = [];
+  for (const [path, key] of now) if (old.get(path) !== key) out.push(path);
+  for (const path of old.keys()) if (!now.has(path)) out.push(path);
+  return out;
+}
+
+/** The touched set with more paths (the same set when nothing is new, so React skips a render). */
+export function withTouched(touched: ReadonlySet<string>, paths: Iterable<string | null | undefined>): ReadonlySet<string> {
+  const add = [...paths].filter((p): p is string => Boolean(p) && !touched.has(p as string));
+  return add.length === 0 ? touched : new Set([...touched, ...add]);
+}
+
+/** The issues to show: every one when `showAll`, else those of touched paths. */
+export function visibleIssues(issues: FormIssue[] | undefined, touched: ReadonlySet<string>, showAll: boolean): FormIssue[] {
+  if (!issues) return [];
+  return showAll ? issues : issues.filter((i) => touched.has(i.path));
 }
 
 /** "Section 2 of 5" for the header. */

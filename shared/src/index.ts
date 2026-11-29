@@ -52,6 +52,7 @@ export * from './schemas/projectAlert.schema';
 export * from './utils/projectAlerts';
 // UBEC IRL: screen exports (.xlsx)
 export * from './schemas/screenExport.schema';
+export * from './schemas/projectReport.schema';
 // UBEC IRL: project register (fields, filters, export, bulk import)
 export * from './schemas/projectRegister.schema';
 export * from './utils/projectRegister';

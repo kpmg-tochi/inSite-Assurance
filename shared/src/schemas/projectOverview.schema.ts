@@ -134,7 +134,12 @@ export const OverviewUnitProgressSchema = z.object({
   unitId: z.string().uuid(),
   /** Workbook "Unit ID". */
   unitCode: z.string(),
+  /** The unit's own name ("Block of two classrooms with office & store"). */
+  label: z.string(),
   facilityName: z.string(),
+  /** Planned quantity of a supply unit (e.g. 120) and its unit of measure ("nr"); null for building units. */
+  plannedQuantity: z.number().nullable(),
+  quantityUnit: z.string().nullable(),
   siteNumber: z.number().int().nullable(),
   siteName: z.string().nullable(),
   progressPct: z.number(),

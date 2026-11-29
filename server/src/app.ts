@@ -9,6 +9,8 @@ import { rbacRoutes } from "./modules/rbac/rbac.routes";
 import { organizationsRoutes } from "./modules/organizations/organizations.routes";
 import { projectsRoutes } from "./modules/projects/projects.routes";
 import { projectOverviewRoutes } from "./modules/projects/overview.routes";
+import { projectReportRoutes } from "./modules/projectReport/projectReport.routes";
+import { reportsRoutes } from "./modules/projectReport/reports.routes";
 import { boqRoutes } from "./modules/boq/boq.routes";
 import { facilitiesRoutes } from "./modules/facilities/facilities.routes";
 import { formLibraryRoutes } from "./modules/forms/formLibrary.routes";
@@ -112,6 +114,8 @@ export function createApp() {
   app.use("/api/v1/organizations", organizationsRoutes);
   app.use("/api/v1/projects", projectsRoutes);
   app.use("/api/v1/projects", projectOverviewRoutes); // Redesign R6c (after projectsRoutes: /portfolio/overview)
+  app.use("/api/v1/projects", projectReportRoutes); // Project report PDF (2026-11-29)
+  app.use("/api/v1/reports", reportsRoutes); // Portfolio report PDF (2026-11-29)
   app.use("/api/v1/projects", boqRoutes);
   app.use("/api/v1/projects", scopeRoutes); // Redesign R2b
   app.use("/api/v1/projects", visitFormRoutes); // Redesign R3c

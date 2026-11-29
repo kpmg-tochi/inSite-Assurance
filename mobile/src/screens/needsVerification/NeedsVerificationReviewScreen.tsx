@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EXISTING_CONDITION_LABELS, needsVerificationFacts } from '@insite/shared';
@@ -13,7 +13,7 @@ import {
   saveVerificationDraft,
   verificationCaptureFacts,
 } from '../../storage/needsVerificationStore';
-import { InfoCallout } from '../../components/common';
+import { InfoCallout, InSiteLoader } from '../../components/common';
 import { FormHeader, FormScopeBannerView, formScreenStyles as styles, formStyles, IssueGroupsCard, requestFormScreen } from '../../components/form';
 import { useFormDraftEditor, type DraftCaptureSource } from '../../components/form/useDraftEditor';
 import { formScreens } from '../../utils/visitForm';
@@ -127,7 +127,7 @@ export default function NeedsVerificationReviewScreen({ route, navigation }: Roo
         <StatusBar style="light" />
         {header}
         <View style={styles.body}>
-          {phase.kind === 'BLOCKED' ? <InfoCallout variant="warning" title={phase.title} description={phase.message} /> : <ActivityIndicator style={{ marginTop: 32 }} accessibilityLabel="Opening the review" />}
+          {phase.kind === 'BLOCKED' ? <InfoCallout variant="warning" title={phase.title} description={phase.message} /> : <InSiteLoader size="md" accessibilityLabel="Opening the review" />}
         </View>
       </View>
     );

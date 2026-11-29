@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getVisit, queueCheckIn } from '../../storage/visitStore';
 import { hydrateBaselinePack } from '../../storage/baselineStore';
@@ -15,6 +15,7 @@ import { formatHeading, type HeadingReading } from '@insite/shared';
 import { CHECK_IN_ALWAYS_ALLOWED_TEXT, checkInView, timeInZone, type CheckInState } from '../../utils/formUiModel';
 import { formatMobileErrorMessage } from '../../utils/errorFormatter';
 import { FORM_COLORS, formStyles } from '../form/formStyles';
+import { InSiteLoader } from '../common/InSiteLoader';
 
 export interface CheckInSheetProps {
   visitId: string;
@@ -112,7 +113,7 @@ export default function CheckInSheet({ visitId, visible, onClose, onCheckedIn }:
 
         {phase.kind === 'LOCATING' && (
           <View style={styles.center}>
-            <ActivityIndicator color={FORM_COLORS.brand} />
+            <InSiteLoader size="sm" inline accessibilityLabel="Getting your position" />
             <Text style={formStyles.meta} accessibilityLiveRegion="polite">
               Getting your position. This can take up to 15 seconds.
             </Text>

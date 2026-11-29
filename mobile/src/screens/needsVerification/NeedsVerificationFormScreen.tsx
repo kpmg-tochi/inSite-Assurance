@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View, type ScrollViewInstance } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { VisitFormAnswerInput, VisitFormSnapshotField } from '@insite/shared';
@@ -19,7 +19,7 @@ import {
 import { acquireFix } from '../../services/locationService';
 import { SiteEvidenceCameraModal, type SiteEvidenceBatchSubmission } from '../../components/camera';
 import type { VoiceRecordingResult } from '../../components/audio';
-import { InfoCallout } from '../../components/common';
+import { InfoCallout, InSiteLoader } from '../../components/common';
 import {
   FormBlockedView,
   FormHeader,
@@ -36,10 +36,11 @@ import { useFormDraftEditor, type DraftCaptureSource } from '../../components/fo
 import { SiteLocationCard } from '../../components/needsVerification/SiteLocationCard';
 import { addAnswerCapture, captureUnitForSlot, formProgress, formScreens, removeAnswerCapture, setAnswerComment, setAnswerValue, type PhotoSlot } from '../../utils/visitForm';
 import { firstScreenWithIssues } from '../../utils/formUiModel';
-import { formTabs, tabPositionText, tabSubmitGate, withVisited } from '../../utils/formTabs';
+import { answeredPaths, changedAnswerPaths, formTabs, tabPositionText, tabSubmitGate, visibleIssues, withTouched, withVisited } from '../../utils/formTabs';
 import {
   checkVerificationDraft,
   NO_LOCATION_FIX_MESSAGE,
+  siteBlockKey,
   siteLocationFromFix,
   upsertSiteLocation,
   verificationFormAccess,
@@ -83,12 +84,17 @@ function siteNumberOfKey(key: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** The answer path of a site's location issue (`checkVerificationDraft`). */
+const siteLocationPath = (siteNumber: number) => `${siteBlockKey(siteNumber)}/location`;
+
 export default function NeedsVerificationFormScreen({ route, navigation }: RootStackScreenProps<'NeedsVerificationForm'>) {
   const { verificationId } = route.params;
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>({ kind: 'LOADING' });
   const [screenIndex, setScreenIndex] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  // Answer paths touched (changed or left), site locations included: only their issues show until asked.
+  const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraTarget | null>(null);
@@ -97,7 +103,18 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
 
   const data = phase.kind === 'READY' ? phase.data : null;
   const editor = useFormDraftEditor<NeedsVerificationDraft>(saveVerificationDraft, data ? CAPTURES : null);
-  const { draft, update, setDraft, saver } = editor;
+  const { draft, update: applyChange, setDraft, saver } = editor;
+  // Validation timing (2026-11-29): every answer, comment or capture a change touches may show its issues.
+  const update = useCallback(
+    (fn: (d: NeedsVerificationDraft) => NeedsVerificationDraft) =>
+      applyChange((d) => {
+        const next = fn(d);
+        const changed = changedAnswerPaths(d.answers, next.answers);
+        if (changed.length > 0) setTouched((t) => withTouched(t, changed));
+        return next;
+      }),
+    [applyChange]
+  );
   const snapshot = useMemo(() => (data ? verificationSnapshot(data.form.form) : null), [data]);
 
   const load = useCallback(async () => {
@@ -131,7 +148,8 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
       const requestedIndex = requested ? screens.findIndex((s) => s.key === requested) : -1;
       const initialIndex = requestedIndex >= 0 ? requestedIndex : access.mode === 'EDIT' ? firstScreenWithIssues(screens, check) : 0;
       setScreenIndex(initialIndex);
-      setVisited(withVisited(verificationAnsweredTabKeys(screens, stored.draft), screens[initialIndex]?.key));
+      setVisited(verificationAnsweredTabKeys(screens, stored.draft));
+      setTouched(new Set([...answeredPaths(stored.draft.answers), ...stored.draft.siteLocations.map((l) => siteLocationPath(l.siteNumber))]));
       setShowAll(false);
       setDraft(stored.draft);
       setPhase({ kind: 'READY', data: { v, form, readOnly: access.mode === 'READ_ONLY' ? { title: access.title, message: access.message } : null } });
@@ -172,13 +190,21 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [screenIndex]);
 
-  // The open tab counts as visited (its issues show from now on).
+  // Validation timing (2026-11-29): a tab counts as visited once the officer leaves it (its blur);
+  // until then only its touched questions show what to fix.
   const screenKey = screen?.key ?? null;
+  const previousKey = useRef<string | null>(null);
   useEffect(() => {
-    setVisited((v) => withVisited(v, screenKey));
+    const left = previousKey.current;
+    previousKey.current = screenKey;
+    if (left && left !== screenKey) setVisited((v) => withVisited(v, left));
   }, [screenKey]);
+  const touch = useCallback((paths: Array<string | null | undefined>) => setTouched((t) => withTouched(t, paths)), []);
 
-  const tabs = useMemo(() => (check ? formTabs(screens, check, { visited, showAll }) : []), [screens, check, visited, showAll]);
+  const tabs = useMemo(
+    () => (check ? formTabs(screens, check, { visited, showAll, touched, current: screenKey }) : []),
+    [screens, check, visited, showAll, touched, screenKey]
+  );
   const gate = useMemo(() => tabSubmitGate(tabs), [tabs]);
 
   // ----- answers -----
@@ -190,6 +216,7 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
   const recordLocation = async (siteNumber: number) => {
     setError(null);
     setLocating(siteNumber);
+    touch([siteLocationPath(siteNumber)]);
     try {
       const fix = await acquireFix();
       if (!fix) throw new Error(NO_LOCATION_FIX_MESSAGE);
@@ -303,7 +330,7 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
       <View style={styles.container}>
         <StatusBar style="light" />
         {header}
-        <ActivityIndicator style={{ marginTop: 32 }} accessibilityLabel="Opening the form" />
+        <InSiteLoader size="md" accessibilityLabel="Opening the form" />
       </View>
     );
   }
@@ -323,10 +350,10 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
 
   const block = snapshot.blocks[screen.index];
   const sectionIssues = check.byScreen.get(screen.key);
+  const shownIssues = visibleIssues(sectionIssues, touched, showAll);
   const siteNumber = siteNumberOfKey(screen.key);
   const site = siteNumber !== null ? data.form.form.sites.find((s) => s.siteNumber === siteNumber) ?? null : null;
-  const locationIssue = sectionIssues?.find((i) => i.code === 'SITE_LOCATION_MISSING')?.message ?? null;
-  const tab = tabs[screen.index];
+  const locationIssue = shownIssues.find((i) => i.code === 'SITE_LOCATION_MISSING')?.message ?? null;
 
   return (
     <View style={styles.container}>
@@ -350,13 +377,14 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
           </View>
         )}
 
-        {!readOnly && tab?.mark === 'INCOMPLETE' ? <TabIssuesCard issues={tab.issues} /> : null}
+        {!readOnly ? <TabIssuesCard issues={shownIssues} /> : null}
 
         <FormSectionBody
           screen={screen}
           block={block}
           answers={draft.answers}
           issues={sectionIssues}
+          shownIssues={shownIssues}
           facts={editor.facts}
           captures={editor.captures}
           readOnly={readOnly}
@@ -369,6 +397,7 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
             onRetakePhoto,
             onRemoveCapture,
             onVoiceRecorded: (f, r) => void onVoiceRecorded(f, r),
+            onBlurField: (path) => touch([path]),
           }}
         >
           {site ? (

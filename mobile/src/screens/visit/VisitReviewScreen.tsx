@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatProjectCode, VISIT_KIND_META, VISIT_OVERALL_FINDING_LABELS, VisitOverallFindingEnum, type VisitOverallFinding } from '@insite/shared';
@@ -13,7 +13,7 @@ import { subscribeVisitData } from '../../storage/visitEvents';
 import { acquireFix } from '../../services/locationService';
 import { readHeading } from '../../services/headingService';
 import { geotagFromFix } from '../../utils/headingReadings';
-import { InfoCallout } from '../../components/common';
+import { InfoCallout, InSiteLoader } from '../../components/common';
 import { ChoiceChips, FORM_COLORS, FormHeader, FormScopeBannerView, formStyles, IssueGroupsCard, requestFormScreen } from '../../components/form';
 import { useDraftEditor } from '../../components/form/useDraftEditor';
 import { checkDraft, formScreens, REVIEW_SCREEN_KEY, suggestedOverallFinding } from '../../utils/visitForm';
@@ -44,6 +44,11 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
   const [phase, setPhase] = useState<Phase>({ kind: 'LOADING' });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Validation timing (2026-11-29): the overall finding and summary show what to fix once changed or
+  // left, or once the officer taps Submit before the report is ready.
+  const [touchedFields, setTouchedFields] = useState<ReadonlySet<string>>(() => new Set());
+  const [submitTried, setSubmitTried] = useState(false);
+  const touchField = useCallback((key: string) => setTouchedFields((t) => (t.has(key) ? t : new Set([...t, key]))), []);
   const [entries, setEntries] = useState<SiteLogRecord[]>([]);
   const [attached, setAttached] = useState<Map<string, string>>(() => new Map());
   const [entryCaptures, setEntryCaptures] = useState<Map<string, CaptureRecord>>(() => new Map());
@@ -157,7 +162,7 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
           {phase.kind === 'BLOCKED' ? (
             <InfoCallout variant="warning" title={phase.title} description={phase.message} />
           ) : (
-            <ActivityIndicator style={{ marginTop: 32 }} accessibilityLabel="Opening the review" />
+            <InSiteLoader size="md" accessibilityLabel="Opening the review" />
           )}
         </View>
       </View>
@@ -165,7 +170,8 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
   }
 
   const reviewIssues = check.byScreen.get(REVIEW_SCREEN_KEY) ?? [];
-  const issueOf = (code: string) => reviewIssues.find((i) => i.code === code)?.message ?? null;
+  const issueOf = (code: string, field: string) =>
+    submitTried || touchedFields.has(field) ? reviewIssues.find((i) => i.code === code)?.message ?? null : null;
   const resolved = check.recheckResults.filter((r) => r.resolved).length;
   const notResolved = check.recheckResults.length - resolved;
 
@@ -212,10 +218,13 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
             options={FINDINGS.map((k) => ({ key: k, label: VISIT_OVERALL_FINDING_LABELS[k] }))}
             selected={draft.overallFinding ? [draft.overallFinding] : []}
             disabled={readOnly}
-            onToggle={(k) => update((d) => ({ ...d, overallFinding: k as VisitOverallFinding }))}
+            onToggle={(k) => {
+              touchField('overall');
+              update((d) => ({ ...d, overallFinding: k as VisitOverallFinding }));
+            }}
           />
           {data.prefilled && <Text style={formStyles.meta}>Pre-filled from your answer in the form. Change it if needed.</Text>}
-          {!readOnly && issueOf('OVERALL_FINDING_REQUIRED') ? <Text style={formStyles.error}>To fix: {issueOf('OVERALL_FINDING_REQUIRED')}</Text> : null}
+          {!readOnly && issueOf('OVERALL_FINDING_REQUIRED', 'overall') ? <Text style={formStyles.error}>To fix: {issueOf('OVERALL_FINDING_REQUIRED', 'overall')}</Text> : null}
 
           <Text style={[formStyles.label, { marginTop: 14 }]}>Summary</Text>
           <TextInput
@@ -223,12 +232,16 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
             multiline
             editable={!readOnly}
             value={draft.summaryText}
-            onChangeText={(t) => update((d) => ({ ...d, summaryText: t }))}
+            onChangeText={(t) => {
+              touchField('summary');
+              update((d) => ({ ...d, summaryText: t }));
+            }}
+            onBlur={() => touchField('summary')}
             maxLength={4000}
             placeholder="What you saw on this monitoring visit"
             accessibilityLabel="Summary of the monitoring visit"
           />
-          {!readOnly && issueOf('SUMMARY_REQUIRED') ? <Text style={formStyles.error}>To fix: {issueOf('SUMMARY_REQUIRED')}</Text> : null}
+          {!readOnly && issueOf('SUMMARY_REQUIRED', 'summary') ? <Text style={formStyles.error}>To fix: {issueOf('SUMMARY_REQUIRED', 'summary')}</Text> : null}
         </View>
 
         {/* Site log entries (D-R5.22) */}
@@ -279,11 +292,11 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
           <>
             <TouchableOpacity
               style={[formStyles.primaryButton, { marginTop: 8 }, (!check.canSubmit || busy) && formStyles.disabled]}
-              disabled={!check.canSubmit || Boolean(busy)}
-              onPress={() => void submit()}
+              disabled={Boolean(busy)}
+              onPress={() => (check.canSubmit ? void submit() : setSubmitTried(true))}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !check.canSubmit || Boolean(busy), busy: Boolean(busy) }}
-              accessibilityLabel={check.canSubmit ? 'Submit the monitoring report' : 'Submit the monitoring report, not available until everything is fixed'}
+              accessibilityState={{ disabled: Boolean(busy), busy: Boolean(busy) }}
+              accessibilityLabel={check.canSubmit ? 'Submit the monitoring report' : 'Submit the monitoring report: not ready yet, shows what to fix'}
             >
               <Text style={formStyles.primaryButtonText}>{busy ?? 'Submit monitoring report'}</Text>
             </TouchableOpacity>
@@ -292,7 +305,9 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
                 ? 'Works offline: the monitoring report is saved on the phone and sends with its photos when you are online. It cannot be changed after you submit.'
                 : tabGate?.reason
                   ? `${tabGate.reason}: fix the items above to submit.`
-                  : 'Fix the items above to submit.'}
+                  : submitTried
+                    ? 'Fix the items above to submit.'
+                    : 'Choose the overall finding and write the summary to submit.'}
             </Text>
           </>
         )}

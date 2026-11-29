@@ -1,9 +1,10 @@
 import React from 'react';
-import { ActivityIndicator, FlatList, Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SiteLogRecord } from '../../utils/siteLog';
 import { PICK_FROM_SITE_LOG_EXPLANATION } from '../../utils/formUiModel';
 import { FORM_COLORS, formStyles } from './formStyles';
+import { InSiteLoader } from '../common/InSiteLoader';
 
 export interface SiteLogPhotoPickerProps {
   visible: boolean;
@@ -49,7 +50,7 @@ export function SiteLogPhotoPicker({ visible, loading, slotLabel, visitDay, entr
         )}
         {error ? <Text style={formStyles.error}>{error}</Text> : null}
         {loading ? (
-          <ActivityIndicator style={{ marginTop: 24 }} accessibilityLabel="Loading site log photos" />
+          <InSiteLoader size="md" accessibilityLabel="Loading site log photos" />
         ) : (
           <FlatList
             style={{ marginTop: 12 }}

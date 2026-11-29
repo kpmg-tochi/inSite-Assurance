@@ -204,6 +204,9 @@ export async function getProjectOverviewCharts(projectId: string, webUser: WebJw
           select: {
             id: true,
             code: true,
+            label: true,
+            plannedQuantity: true,
+            quantityUnit: true,
             progressPct: true,
             progressAsOf: true,
             startSprintId: true,
@@ -292,7 +295,10 @@ export async function getProjectOverviewCharts(projectId: string, webUser: WebJw
         return {
           unitId: u.id,
           unitCode: u.code,
+          label: u.label,
           facilityName: u.facility.name,
+          plannedQuantity: u.plannedQuantity === null ? null : Number(u.plannedQuantity),
+          quantityUnit: u.quantityUnit ?? null,
           siteNumber: u.site?.siteNumber ?? null,
           siteName: u.site?.schoolName ?? null,
           progressPct: round1(progress),

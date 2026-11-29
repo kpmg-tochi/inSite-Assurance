@@ -46,7 +46,6 @@ export function ClosurePackPanel({ projectId }: { projectId: string }) {
       </div>
       {query.isLoading && <Loader />}
       {query.isError && <p className="text-xs text-rose-700">Earlier project closure files could not be loaded.</p>}
-      {query.data && query.data.length === 0 && <p className="text-xs text-slate-600">No project closure file has been exported yet.</p>}
       {query.data && query.data.length > 0 && (
         <ul className="divide-y divide-slate-100 border-t border-slate-100">
           {query.data.map((e) => (

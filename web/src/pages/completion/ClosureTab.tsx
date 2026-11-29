@@ -12,7 +12,7 @@ import { ClosureChecklistPanel } from "../../components/closure/ClosureChecklist
 import { ContractorRatingsPanel } from "../../components/closure/ContractorRatingsPanel";
 import { CloseoutReportCard } from "../../components/closure/CloseoutReport";
 import { ClosurePackPanel } from "../../components/closure/ClosurePackPanel";
-import { Dot, ProgressBar, StatusHeader, panelClass, primaryAction } from "../../components/closure/closureUi";
+import { Dot, StatusHeader, panelClass, primaryAction } from "../../components/closure/closureUi";
 import { PhaseChangeModal } from "../../components/overview/PhaseActions";
 import { ArchiveProjectDialog } from "../../components/projects/ArchiveProjectDialog";
 
@@ -46,7 +46,7 @@ export function ClosureTab({ project }: { project: ProjectSummaryDto }) {
   const endDate = phase?.retentionEndDate ?? project.retentionEndDate;
   const days = phase?.daysRemaining ?? null;
   const liability = endDate
-    ? `Defects liability period ${days !== null && days < 0 ? "ended" : "ends"} ${formatDateShort(endDate)}${days !== null && days >= 0 ? ` (${days} days left)` : ""}`
+    ? `${project.constructionPhase === "RETENTION_PERIOD" ? "" : "Defects liability period "}${days !== null && days < 0 ? "ended" : "ends"} ${formatDateShort(endDate)}${days !== null && days >= 0 ? ` (${days} days left)` : ""}`
     : null;
 
   const blockedNote = closeMove && !closeMove.allowed ? closeMove.reason : canArchive && archiveBlocked ? archiveBlocked : null;
@@ -77,7 +77,7 @@ export function ClosureTab({ project }: { project: ProjectSummaryDto }) {
             blockedNote ??
             (c && !c.generated && c.beforeClose.length + c.beforeArchive.length > 0
               ? "The checklist starts when the project enters handover; items the platform checks already show their state."
-              : "What must be done before the project is closed and archived.")
+              : null)
           }
           actions={
             <>
@@ -102,12 +102,6 @@ export function ClosureTab({ project }: { project: ProjectSummaryDto }) {
         ) : (
           c && (
             <>
-              {c.beforeClose.length + c.beforeArchive.length > 0 && (
-                <div className="flex flex-wrap gap-x-8 gap-y-2 rounded-xl bg-slate-50 px-4 py-3">
-                  {c.beforeClose.length > 0 && <ProgressBar label="Before closing" done={c.progress.beforeClose.done} total={c.beforeClose.length} />}
-                  {c.beforeArchive.length > 0 && <ProgressBar label="Before archiving" done={c.progress.beforeArchive.done} total={c.beforeArchive.length} />}
-                </div>
-              )}
               <ClosureChecklistPanel projectId={project.id} checklist={c} />
             </>
           )

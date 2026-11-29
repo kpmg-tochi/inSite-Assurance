@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { VisitFormAnswerInput } from '@insite/shared';
-import { answeredTabKeys, formTabs, incompleteSectionsText, tabPositionText, tabSubmitGate, withVisited } from './formTabs';
+import { answeredPaths, answeredTabKeys, changedAnswerPaths, formTabs, incompleteSectionsText, tabPositionText, tabSubmitGate, visibleIssues, withTouched, withVisited } from './formTabs';
 import { addAnswerCapture, checkDraft, formScreens, setAnswerComment, setAnswerValue, type PhoneCaptureFact } from './visitForm';
 import type { VisitDraft } from './visitModel';
 import { IDS, snapshotFor, uuid } from './__fixtures__/visitFixtures';
@@ -134,5 +134,51 @@ describe('visited tabs', () => {
     assert.deepEqual([...withVisited(v0, 'f:CLASSROOM')], ['s:GENERAL', 'f:CLASSROOM']);
     assert.equal(withVisited(v0, null), v0);
     assert.equal(tabPositionText(1, 4), 'Section 2 of 4');
+  });
+});
+
+describe('validation timing (2026-11-29): nothing flagged when the form opens', () => {
+  const NUM = `f:CLASSROOM/progress@${IDS.u1}`;
+  const checkOf = (answers: VisitFormAnswerInput[]) => checkDraft(routine, draftOf(answers), facts);
+
+  it('the open tab reads "In progress" and shows no issue until a question in it is touched', () => {
+    const check = checkOf([]);
+    const general = check.byScreen.get('s:GENERAL')!;
+    assert.ok(general.length > 0);
+    const open = formTabs(screens, check, { visited: new Set(), touched: new Set(), current: 's:GENERAL' });
+    assert.equal(open[0].mark, 'NOT_OPENED');
+    assert.equal(open[0].statusText, 'In progress');
+    assert.equal(open[0].a11yLabel, 'Section 1 of 2, General, in progress');
+    assert.equal(open[1].statusText, 'Not opened yet');
+    assert.deepEqual(visibleIssues(general, new Set(), false), [], 'no "To fix" line on open');
+
+    // A touched question with an issue shows it, and the tab warns.
+    const touched = withTouched(new Set(), [general[0].path]);
+    assert.deepEqual(visibleIssues(general, touched, false).map((i) => i.path), general.filter((i) => i.path === general[0].path).map((i) => i.path));
+    assert.equal(formTabs(screens, check, { visited: new Set(), touched, current: 's:GENERAL' })[0].mark, 'INCOMPLETE');
+  });
+
+  it('leaving a tab (its blur) or asking to see what is incomplete shows its warning', () => {
+    const check = checkOf([]);
+    assert.equal(formTabs(screens, check, { visited: new Set(['s:GENERAL']), touched: new Set(), current: 'f:CLASSROOM' })[0].mark, 'INCOMPLETE');
+    const general = check.byScreen.get('s:GENERAL')!;
+    assert.deepEqual(visibleIssues(general, new Set(), true), general, 'show all');
+    assert.deepEqual(visibleIssues(undefined, new Set(), true), []);
+  });
+
+  it('a change touches exactly the answers it altered (value, comment, captures)', () => {
+    const before = generalDone();
+    assert.deepEqual(changedAnswerPaths(before, before), []);
+    assert.deepEqual(changedAnswerPaths(before, setAnswerValue(before, NUM, 12)), [NUM]);
+    assert.deepEqual(changedAnswerPaths(before, setAnswerComment(before, 's:GENERAL/overall', 'Good')), ['s:GENERAL/overall']);
+    assert.deepEqual(changedAnswerPaths(before, before.filter((a) => a.path !== 's:GENERAL/site_photos')), ['s:GENERAL/site_photos'], 'a removed capture');
+    assert.deepEqual(changedAnswerPaths(before, before.map((a) => ({ ...a }))), [], 'a copy with the same content touches nothing');
+  });
+
+  it('withTouched keeps the same set when nothing is new; a reopened draft counts its answers as touched', () => {
+    const t = withTouched(new Set(), ['a', null, undefined, '']);
+    assert.deepEqual([...t], ['a']);
+    assert.equal(withTouched(t, ['a']), t);
+    assert.deepEqual([...answeredPaths(setAnswerValue(setAnswerValue([], NUM, null), 's:GENERAL/overall', 'satisfactory'))], ['s:GENERAL/overall']);
   });
 });

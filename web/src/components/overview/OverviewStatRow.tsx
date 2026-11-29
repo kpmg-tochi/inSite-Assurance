@@ -96,7 +96,7 @@ export function OverviewStatRow({
       lines={[
         curve?.plannedTodayPct != null ? (
           <span key="plan" className="flex flex-wrap items-center gap-x-2">
-            <span>Planned today {curve.plannedTodayPct.toFixed(1)}%</span>
+            <span>Planned to date {curve.plannedTodayPct.toFixed(1)}%</span>
             <PlanGap actual={current} planned={curve.plannedTodayPct} />
           </span>
         ) : null,
@@ -108,7 +108,7 @@ export function OverviewStatRow({
           />
         ) : null,
       ]}
-      link={overview.hasSprints !== null ? { to: `/app/projects/${project.id}/scope`, label: "BoQ & work phases" } : null}
+      link={overview.hasSprints !== null ? { to: "?view=progress", label: "See progress" } : null}
     />,
   );
 
@@ -126,7 +126,7 @@ export function OverviewStatRow({
             ? `${pct}% of the ${money.contractSumNgn !== null ? "contract sum" : "budget"} (${formatCompactNaira(basis)})`
             : null,
         ]}
-        link={{ to: `/app/projects/${project.id}/payments`, label: "Payments" }}
+        link={{ to: "?view=money", label: "See money" }}
       />,
     );
   } else if (charts && charts.money === null) {
@@ -151,7 +151,7 @@ export function OverviewStatRow({
             </span>
           ) : null,
         ]}
-        link={{ to: `/app/projects/${project.id}/visits?tab=findings`, label: "Findings" }}
+        link={{ to: "?view=monitoring", label: "See monitoring" }}
       />,
     );
   }

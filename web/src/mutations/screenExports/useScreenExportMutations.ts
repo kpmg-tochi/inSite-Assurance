@@ -6,14 +6,18 @@ import type {
   PaymentsExportQuery,
   PlannerVisitsExportQuery,
   PortfolioPaymentsQuery,
+  PortfolioReportRequest,
+  ProjectReportSection,
   ProjectVisitsExportQuery,
 } from '@insite/shared';
 import {
   exportKpis,
   exportPlannerVisits,
   exportPortfolioPayments,
+  exportPortfolioReport,
   exportProjectFindings,
   exportProjectPayments,
+  exportProjectReport,
   exportProjectVisits,
   type DownloadedFile,
 } from '../../api/screenExports/screenExportsApi';
@@ -39,14 +43,14 @@ function saveFile({ blob, fileName }: DownloadedFile) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const useXlsxExport = <Q>(fetcher: (query: Q) => Promise<DownloadedFile>, what: string) =>
+const useXlsxExport = <Q>(fetcher: (query: Q) => Promise<DownloadedFile>, what: string, failure = `Could not export the ${what}.`) =>
   useMutation({
     mutationFn: fetcher,
     onSuccess: (file) => {
       saveFile(file);
       toast.success(`Downloaded ${file.fileName}`);
     },
-    onError: (err) => toast.error(errorMessage(err, `Could not export the ${what}.`)),
+    onError: (err) => toast.error(errorMessage(err, failure)),
   });
 
 export const useExportProjectVisitsMutation = (projectId: string) =>
@@ -64,3 +68,15 @@ export const useExportKpisMutation = () => useXlsxExport((q: Partial<KpiQuery>) 
 
 export const useExportPortfolioPaymentsMutation = () =>
   useXlsxExport((q: Partial<PortfolioPaymentsQuery>) => exportPortfolioPayments(q), 'payments');
+
+/** Project report PDF (Overview "Export report"): the chosen sections; none = the overview only. */
+export const useExportProjectReportMutation = (projectId: string) =>
+  useXlsxExport(
+    (sections: ProjectReportSection[]) => exportProjectReport(projectId, sections),
+    'project report',
+    'Could not build the project report.',
+  );
+
+/** Portfolio report PDF (Portfolio Overview "Export report"): the chosen projects. */
+export const useExportPortfolioReportMutation = () =>
+  useXlsxExport((body: PortfolioReportRequest) => exportPortfolioReport(body), 'portfolio report', 'Could not build the portfolio report.');

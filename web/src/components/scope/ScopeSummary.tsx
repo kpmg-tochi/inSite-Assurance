@@ -5,22 +5,16 @@ import { formatDateShort, formatNaira } from "../../lib/formatters";
 import { ScopeWorkbookToolbar, quietButton } from "./ScopeWorkbookToolbar";
 import { ProgressMeter, formatProgressPct } from "./ProgressMeter";
 import { countOf } from "./ScopeUnitsTable";
+import { StageFigure, StageSummary } from "../projects/StageSummary";
 
 /**
  * Design refinement (2026-11-26): the head of BoQ & work phases. Three figures side by side (BoQ
- * total against the budget, project % complete on live projects, where the work phases stand), the
- * needs assessment and work phase tools as quiet buttons, and one short line about the audit ledger.
+ * total against the budget, project % complete on live projects, where the work phases stand) and
+ * the needs assessment and work phase tools as quiet buttons. Cycle tab clean-up (2026-11-29): drawn
+ * with the shared `StageSummary`, like the other two stage pages; the audit ledger line is gone.
  */
 
-function Figure({ label, value, children }: { label: string; value: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs font-medium text-slate-600">{label}</p>
-      <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums text-slate-900">{value}</p>
-      {children}
-    </div>
-  );
-}
+const Figure = StageFigure;
 
 export function ScopeSummary({
   projectId,
@@ -86,11 +80,31 @@ export function ScopeSummary({
     scope.budgetNgn === null ? null : scope.budgetNgn === scope.totals.amountNgn ? "Matches the budget" : `Budget ${formatNaira(scope.budgetNgn)}`;
 
   return (
-    <section aria-label="BoQ summary" className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <div className={`grid gap-x-6 gap-y-5 px-5 py-4 sm:grid-cols-2 ${live ? "xl:grid-cols-[1fr_1fr_1fr_auto]" : "lg:grid-cols-[1fr_1fr_auto]"}`}>
+    <StageSummary
+      label="BoQ summary"
+      columns={live ? 3 : 2}
+      footer={
+        readOnly ? (
+          <>
+            <Info className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+            View only: changing the scope needs scope editing rights.
+          </>
+        ) : undefined
+      }
+      actions={
+        <>
+          <ScopeWorkbookToolbar projectId={projectId} scope={scope} canEdit={!readOnly} />
+          {!readOnly && (
+            <button type="button" className={quietButton} onClick={onEditSprints}>
+              <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /> Edit work phases
+            </button>
+          )}
+        </>
+      }
+    >
         <Figure label="BoQ total" value={formatNaira(scope.totals.amountNgn)}>
-          {budgetNote && <p className="mt-1 text-xs text-slate-600">{budgetNote}</p>}
-          <p className="mt-0.5 text-xs text-slate-600">
+          {budgetNote && <p>{budgetNote}</p>}
+          <p>
             {countOf(scope.totals.unitCount, "facility unit")} · {countOf(scope.totals.lineCount, "BoQ line")}
           </p>
         </Figure>
@@ -105,17 +119,17 @@ export function ScopeSummary({
               </>
             }
           >
-            <ProgressMeter pct={scope.progressPct} label="Project % complete" size="lg" showText={false} className="mt-1.5 max-w-[16rem]" />
-            <p className="mt-1 text-[11px] text-slate-600" title="Weighted by line amount">
+            <ProgressMeter pct={scope.progressPct} label="Project % complete" size="lg" showText={false} className="max-w-[16rem]" />
+            <p className="text-[11px]" title="Weighted by line amount">
               {progressNote}
             </p>
           </Figure>
         )}
 
         <Figure label={phaseLabel} value={phaseValue}>
-          {phaseNote && <p className="mt-1 truncate text-xs text-slate-600" title={phaseNote}>{phaseNote}</p>}
+          {phaseNote && <p className="truncate" title={phaseNote}>{phaseNote}</p>}
           {live && (toVerify > 0 || late > 0 || verified > 0) && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold">
               {late > 0 && (
                 <button type="button" onClick={onShowSprints} className="inline-flex items-center gap-1 rounded text-rose-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> {late} late to verify
@@ -134,22 +148,6 @@ export function ScopeSummary({
             </div>
           )}
         </Figure>
-
-        <div className="flex flex-wrap items-start gap-2 sm:col-span-2 lg:col-span-1 lg:flex-col lg:items-stretch xl:col-span-1">
-          <ScopeWorkbookToolbar projectId={projectId} scope={scope} canEdit={!readOnly} />
-          {!readOnly && (
-            <button type="button" className={quietButton} onClick={onEditSprints}>
-              <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /> Edit work phases
-            </button>
-          )}
-        </div>
-      </div>
-      {(readOnly || live) && (
-        <p className="flex items-center gap-1.5 border-t border-slate-100 px-5 py-2 text-[11px] text-slate-600">
-          <Info className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-          {readOnly ? "View only: changing the scope needs scope editing rights." : "Every change is recorded in the audit ledger."}
-        </p>
-      )}
-    </section>
+    </StageSummary>
   );
 }

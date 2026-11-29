@@ -46,7 +46,7 @@ export function ProjectKpisCard({ projectId }: { projectId: string }) {
       <p className="mt-0.5 text-xs text-slate-500">This month, against the project type's targets.</p>
 
       {isLoading ? (
-        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" aria-hidden="true">
+        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3" aria-hidden="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
           ))}
@@ -63,7 +63,7 @@ export function ProjectKpisCard({ projectId }: { projectId: string }) {
           {withData.length === 0 ? (
             <p className="mt-3 text-xs text-slate-500">No KPI has data for this project this month yet.</p>
           ) : (
-            <ul className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+            <ul className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
               {tiles.map((k) => (
                 <KpiTile key={k.key} kpi={k} />
               ))}

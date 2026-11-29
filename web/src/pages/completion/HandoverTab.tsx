@@ -140,13 +140,13 @@ export function HandoverTab({ project }: { project: ProjectSummaryDto }) {
         )}
       </section>
 
-      {canSeeResponses && (
+      {/* Cycle tab clean-up (2026-11-29): no empty "Responses" box; the status line already says none is recorded. */}
+      {canSeeResponses && (submissionsQuery.isLoading || responses.length > 0) && (
         <section className={`${panelClass} space-y-3`} aria-labelledby="handover-responses-heading">
           <h3 id="handover-responses-heading" className="text-sm font-bold text-slate-900">
             Responses{responses.length > 0 ? ` (${responses.length})` : ""}
           </h3>
           {submissionsQuery.isLoading && <Loader />}
-          {submissionsQuery.data?.length === 0 && <p className="text-xs text-slate-600">No responses yet.</p>}
           {responses.length > 0 && (
             <ul className="divide-y divide-slate-100">
               {[...responses]

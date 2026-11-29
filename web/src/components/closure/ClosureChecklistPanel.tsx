@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle2, Circle, MinusCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, MinusCircle } from "lucide-react";
 import {
   WaiveClosureItemRequestSchema,
   type ClosureChecklistItemDto,
@@ -12,60 +12,67 @@ import { ModalActions, ModalShell, inputClass } from "../common/ModalShell";
 import { useCompleteClosureItemMutation, useWaiveClosureItemMutation } from "../../mutations/closure/useClosureMutations";
 import { primaryAction, secondaryAction } from "./closureUi";
 
-/** Which gate an item holds (the server's two lists). */
-const LIST_LABEL: Record<ClosureChecklistList, string> = {
-  BEFORE_CLOSE: "Before closing",
-  BEFORE_ARCHIVE: "Before archiving",
-};
-
-type Group = "AUTOMATIC" | "MANUAL" | "AUDIT";
-const GROUPS: { id: Group; title: string; help: string }[] = [
-  { id: "AUTOMATIC", title: "Checked by the platform", help: "Ticked as soon as the record exists." },
-  { id: "MANUAL", title: "Confirmed by a person", help: "Mark done once confirmed, or waive with a reason." },
-  { id: "AUDIT", title: "Audit sign-off", help: "Signed off by audit. Cannot be waived." },
+const GATES: { id: ClosureChecklistList; title: string }[] = [
+  { id: "BEFORE_CLOSE", title: "Before closing" },
+  { id: "BEFORE_ARCHIVE", title: "Before archiving" },
 ];
-const groupOf = (item: ClosureChecklistItemDto): Group => (item.kind === "AUDIT_SIGNOFF" ? "AUDIT" : item.automatic ? "AUTOMATIC" : "MANUAL");
-
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
 
 /**
- * Phase 15: the closure checklist with live evaluation and the manual actions. Design round
- * 2026-11-26: items grouped by who completes them (the platform, a person, audit); each item says
- * which gate it holds (before closing / before archiving). The gate progress is in the tab's header.
+ * Phase 15: the closure checklist with live evaluation and the manual actions.
+ *
+ * Cycle tab clean-up (2026-11-29): grouped by the gate an item holds (before closing, before
+ * archiving), because that is what decides the next step; open items first, done and waived items
+ * folded under "n done". Who completes an item shows in its row: the platform's items have no button,
+ * a person's have Mark done / Waive, audit's has Sign off. The gate counts are in the stage summary.
  */
 export function ClosureChecklistPanel({ projectId, checklist }: { projectId: string; checklist: ProjectClosureChecklistDto }) {
-  const items = [...checklist.beforeClose, ...checklist.beforeArchive];
-  if (items.length === 0) {
+  const lists: Record<ClosureChecklistList, ClosureChecklistItemDto[]> = { BEFORE_CLOSE: checklist.beforeClose, BEFORE_ARCHIVE: checklist.beforeArchive };
+  if (checklist.beforeClose.length + checklist.beforeArchive.length === 0) {
     return <p className="text-xs text-slate-600">This project's type has no closure checklist.</p>;
   }
   return (
     <div className="space-y-5">
-      {GROUPS.map((g) => {
-        const groupItems = items.filter((i) => groupOf(i) === g.id);
-        if (groupItems.length === 0) return null;
-        const done = groupItems.filter((i) => i.status !== "PENDING").length;
+      {GATES.map((g) => {
+        const items = lists[g.id];
+        if (items.length === 0) return null;
+        const open = items.filter((i) => i.status === "PENDING");
+        const closed = items.filter((i) => i.status !== "PENDING");
         return (
           <div key={g.id}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {g.title}{" "}
-                <span className="font-normal normal-case tracking-normal text-slate-600">
-                  · {done} of {groupItems.length} done
-                </span>
-              </h3>
-              <p className="text-[11px] text-slate-600">{g.help}</p>
-            </div>
-            <ul className="mt-1 divide-y divide-slate-100">
-              {groupItems.map((item) => (
-                <ItemRow key={`${item.list}-${item.key}`} projectId={projectId} item={item} />
-              ))}
-            </ul>
+            <h3 className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-slate-900">
+              {g.title}
+              <span className={`text-xs font-normal ${open.length === 0 ? "text-emerald-800" : "text-slate-600"}`}>
+                {open.length === 0 ? "All done" : `${closed.length} of ${items.length} done`}
+              </span>
+            </h3>
+            {open.length > 0 && (
+              <ul className="mt-1 divide-y divide-slate-100">
+                {open.map((item) => (
+                  <ItemRow key={`${item.list}-${item.key}`} projectId={projectId} item={item} />
+                ))}
+              </ul>
+            )}
+            {closed.length > 0 && (
+              <details className="group mt-1">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+                  {closed.length} done or waived
+                </summary>
+                <ul className="divide-y divide-slate-100 pl-5">
+                  {closed.map((item) => (
+                    <ItemRow key={`${item.list}-${item.key}`} projectId={projectId} item={item} />
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         );
       })}
     </div>
   );
 }
+
+const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
 
 function ItemRow({ projectId, item }: { projectId: string; item: ClosureChecklistItemDto }) {
   const [modal, setModal] = useState<"complete" | "waive" | null>(null);
@@ -80,7 +87,6 @@ function ItemRow({ projectId, item }: { projectId: string; item: ClosureChecklis
           <p className="text-xs font-semibold text-slate-900">
             <span className="sr-only">{stateWord}: </span>
             {item.label}
-            <span className="ml-2 whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{LIST_LABEL[item.list]}</span>
           </p>
           {item.status === "WAIVED" ? (
             <p className="text-[11px] text-sky-900">
@@ -93,7 +99,10 @@ function ItemRow({ projectId, item }: { projectId: string; item: ClosureChecklis
               {item.notes && !item.automatic ? `: ${item.notes}` : ""}
             </p>
           ) : (
-            item.detail && <p className="text-[11px] text-slate-600">{item.detail}</p>
+            <p className="text-[11px] text-slate-600">
+              {item.detail}
+              {item.automatic && item.kind !== "AUDIT_SIGNOFF" ? `${item.detail ? " · " : ""}ticked automatically` : ""}
+            </p>
           )}
         </div>
       </div>

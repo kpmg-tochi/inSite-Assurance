@@ -260,7 +260,7 @@ export function LiveGeospatialMap({
           )}
         </div>
 
-        <div className="flex items-center gap-2 pointer-events-auto">
+        {/* <div className="flex items-center gap-2 pointer-events-auto">
           <div className="rounded-xl bg-white shadow-md">
             <div
               role="group"
@@ -291,7 +291,7 @@ export function LiveGeospatialMap({
               ))}
             </div>
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* Interactive React-Leaflet Map (Standard OpenStreetMap: Free Out-of-the-Box, Zero API Key) */}
