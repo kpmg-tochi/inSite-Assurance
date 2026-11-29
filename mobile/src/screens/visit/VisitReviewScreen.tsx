@@ -26,6 +26,20 @@ import { formatMobileErrorMessage } from '../../utils/errorFormatter';
 import { formatDay } from '../../utils/visitText';
 
 /**
+ * Client demo, demo builds only: "Fill this page". The flag is written inline so Expo inlines it and
+ * Metro drops both modules from non-demo bundles (see `config/demoMode.ts`).
+ */
+const demoFill: { fill: typeof import('../../utils/demoAutofill'); Button: typeof import('../../components/form/DemoFillButton').default } | null =
+  process.env.EXPO_PUBLIC_DEMO_MODE === 'true'
+    ? {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        fill: require('../../utils/demoAutofill'),
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        Button: require('../../components/form/DemoFillButton').default,
+      }
+    : null;
+
+/**
  * Redesign R5c: review and submit. Lists what still blocks the submission (errors and photo gaps,
  * each linking back to its section), the findings the answers will raise, the overall finding and
  * summary the submission needs (pre-filled from an OVERALL_FINDING question), and the site log
@@ -210,6 +224,16 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
 
         {/* Overall finding and summary */}
         <View style={formStyles.card}>
+          {demoFill && !readOnly ? (
+            <demoFill.Button
+              onPress={() => {
+                const findings = check.findingsToRaise.length;
+                touchField('overall');
+                touchField('summary');
+                update((d) => ({ ...d, ...demoFill.fill.demoReviewFill({ overallFinding: d.overallFinding, summaryText: d.summaryText }, findings) }));
+              }}
+            />
+          ) : null}
           <Text style={formStyles.label} accessibilityRole="header">
             Overall finding
           </Text>

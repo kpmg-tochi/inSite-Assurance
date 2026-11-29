@@ -54,6 +54,21 @@ import {
   type StoredNeedsVerification,
 } from '../../utils/needsVerification';
 import { formatMobileErrorMessage } from '../../utils/errorFormatter';
+import { projectToday } from '../../utils/visitCalendar';
+
+/**
+ * Client demo, demo builds only: "Fill this page". The flag is written inline so Expo inlines it and
+ * Metro drops both modules from non-demo bundles (see `config/demoMode.ts`).
+ */
+const demoFill: { fill: typeof import('../../utils/demoAutofill'); Button: typeof import('../../components/form/DemoFillButton').default } | null =
+  process.env.EXPO_PUBLIC_DEMO_MODE === 'true'
+    ? {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        fill: require('../../utils/demoAutofill'),
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        Button: require('../../components/form/DemoFillButton').default,
+      }
+    : null;
 
 /**
  * Needs pipeline wave 5 (N8): the field verification form, one tab per section (a section per school
@@ -362,6 +377,11 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
       <FormTabBar tabs={tabs} selectedIndex={screen.index} onSelect={goTo} />
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
         <FormScopeBannerView banner={verificationScopeBanner(data.form.form)} />
+
+        {demoFill && !readOnly ? (
+          // No project time zone here: the same day the form's own "Today" button gives (timeZone null).
+          <demoFill.Button onPress={() => update((d) => ({ ...d, answers: demoFill.fill.demoAnswersForBlock(block, d.answers, { today: projectToday(null) }) }))} />
+        ) : null}
 
         {data.readOnly && (
           <View style={{ marginBottom: 12 }}>

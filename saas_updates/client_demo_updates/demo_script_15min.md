@@ -2,7 +2,7 @@
 
 **Written:** 2026-11-29. **For:** the presenter of the client demo. One presenter, web as the **System Administrator** for speed and the phone as the **Resident Supervisor**; every step says aloud **who does it in real life**. Longer version and recovery table: [demo_script.md](demo_script.md); logins: [demo_accounts.md](demo_accounts.md).
 
-**Depends on three things not built yet** (marked **[TO BUILD]** below): the seeded demo project ("Demo 4"), the phone's **Fill this page** demo button, and a site boundary that covers the room the phone will be in. Until they exist, steps B2–B6 cannot run as written.
+**The demo project is Demo 4: LOT 1 BATCH 6 (2026)**, "Construction of a Block of Two (2) Classrooms with Office & Store at LGEA Primary School, Ikoyi" (Direct Intervention, Lagos, Eti-Osa; contractor Lagoon City Contractors Ltd), seeded by the demo overlay (story 19 in `server/src/db/seedDemoOverlay.ts`). Its boundary covers **all of Ikoyi and Victoria Island** (plus 100 m), so the phone must be there when you take the photos: a photo outside the boundary blocks Submit. The phone's **Fill this page** button exists only in the field app's demo build.
 
 ## Running order
 
@@ -26,9 +26,9 @@
 
 | When | Do |
 | :--- | :--- |
-| Day before | Reseed the demo database (`cd server && SEED_PROFILE=ubec-demo npm run prisma:seed`), take a `pg_dump` snapshot, rehearse once end to end, restore the snapshot. Dates follow the seed day, so do not seed earlier than the day before. |
-| Day before | Phone: field app **demo build** (`EXPO_PUBLIC_DEMO_MODE=true`), same network as the API, location on, screen mirrored. **[TO BUILD]** Confirm the demo project's boundary covers the room you will stand in (a photo taken outside it blocks Submit). |
-| 15 min before | Web signed in as `admin@ubec.test` on **Needs assessment**, cycle "Direct Intervention 2027". Second tab: Demo 4 → Overview. |
+| Day before | Reseed the demo database (`cd server && SEED_PROFILE=ubec-demo npm run prisma:seed`), take a `pg_dump` snapshot, rehearse once end to end, restore the snapshot. Dates follow the seed day, so do not seed earlier than the day before. For a demo on 30 Nov 2026 this is done: snapshot `../insite_db_backups/insite_assurance_2026-11-29_demo-ready-demo4.dump` (restore steps in [demo_accounts.md](demo_accounts.md)). |
+| Day before | Phone: field app **demo build** (`EXPO_PUBLIC_DEMO_MODE=true`), location on, screen shared. The demo is remote: the phone must reach the API (same network as the laptop, or the API on an address the phone can reach). Stand in Ikoyi or Victoria Island for the photos. |
+| 15 min before | Web signed in as `admin@ubec.test` on **Needs assessment**, cycle "Direct Intervention 2027". Second tab: LOT 1 BATCH 6 (2026) → Overview. Third tab: LOT 1 BATCH 1 (2026) → Monitoring → Findings (the fallback). |
 | 15 min before | Phone signed in as **Musa Danladi, Resident Supervisor** (Demo accounts). Pull down on Home: today's routine monitoring visit on Demo 4 is there; open it once so its form downloads, then go back. |
 | 15 min before | Laptop: no sleep, no sign-in rehearsals (20 sign-ins per 15 minutes). Close other apps that notify. |
 
@@ -58,7 +58,7 @@ Do not explain the process: they own it. Point at **who** did each step. Every s
 
 ## B. One project, execution to handover (9:00)
 
-**Demo 4 [TO BUILD]:** Direct Intervention, FCT; kick-off held, contractor confirmed on site (mobilisation check accepted), so the stage bar reads **Execution**. One site, one facility unit (block of two classrooms), one work phase ending in 1–2 days with a one-line deliverable; one earlier accepted report put it at about 70 %. Today: a published, confirmed **Routine monitoring visit** for the Resident Supervisor.
+**Demo 4, LOT 1 BATCH 6 (2026), as seeded:** kick-off held 50 days ago and every contract milestone before completion done, so the stage bar reads **Execution**. One site (LGEA Primary School, Ikoyi), one facility unit (block of two classrooms with office & store) at 70 % from the routine report approved a week before the demo, one work phase "Roof and finishes complete" ending 2 days after the demo, one interim payment (35 %). On the demo day: a published, confirmed **Routine monitoring visit** for Musa Danladi. These dates count from the seed day (the visit is on the day after it), so **seed the day before the demo**; if the demo moves, reseed the day before the new date.
 
 ### B1. The project in Execution (0:40) · Web
 
@@ -69,7 +69,7 @@ Do not explain the process: they own it. Point at **who** did each step. Every s
 ### B2. Monitoring report from site (2:30) · Phone · **Resident Supervisor**
 
 1. Home → today's visit on Demo 4 → open → **Check in** (position recorded; outside the boundary would be flagged, never refused).
-2. The form: one tab per section. On each tab tap **Fill this page [TO BUILD]** (demo builds only; fills plausible answers, never photos), then take the photos the page asks for (point at the hint **"Photograph the works, not pupils."**).
+2. The form: one tab per section. On each tab tap **Fill this page** (demo build only; fills plausible answers, never photos or follow-up checks), then take the photos the page asks for (point at the hint **"Photograph the works, not pupils."**).
 3. On the facility tab set **% complete** to **100**.
 4. On **Health & safety** set **PPE worn by all workers** to **No**: the form says this will raise a finding and asks for a photo. Take it.
 5. **Review** → **Fill this page** fills the summary; overall finding **Minor issues** → **Submit**.
@@ -123,9 +123,9 @@ Do not explain the process: they own it. Point at **who** did each step. Every s
 
 | Problem | Recovery |
 | :--- | :--- |
-| Submit stays blocked on the phone with "outside the boundary" on a photo | The phone is outside Demo 4's boundary, so retaking the photo will not help. Use the seeded fallback: say "here is one submitted this morning" and approve the seeded backup report **[TO BUILD: a second submitted report on Demo 4 as backup]**. |
+| Submit stays blocked on the phone with "outside the boundary" on a photo | The phone is outside Ikoyi and Victoria Island, so retaking the photo will not help. Switch to the fallback tab, **LOT 1 BATCH 1 (2026)**: its history holds the same story, already done: the PPE finding raised from a routine report, then rectified on the next visit's follow-up check (Monitoring → Findings, then the two reports). Say "here is the same thing on another project last month", then go on with B6 step 2 and B7 on Demo 4. |
 | The visit is not on the phone | Pull down on Home; check on the web that it is **published** and assigned to Musa Danladi. |
-| A photo does not upload | The report waits in the Outbox; continue on the web with the backup report and come back to it. |
+| A photo does not upload (no signal) | The report waits in the Outbox and sends itself later: say so (it is the offline point), and use the fallback tab for B3–B5. |
 | New monitoring visit has no follow-up check | The finding was not raised (report not approved, or PPE answered Yes): approve the report first, then publish the visit again (**Rebuild form**). |
 | Verify asks for a note | Expected: the work phase has not ended; type the note. |
 | Anything else hangs | Restart the API (`npm run dev` in `server/`); the snapshot has the starting state. |

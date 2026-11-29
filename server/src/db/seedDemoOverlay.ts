@@ -29,6 +29,7 @@ import {
   lgaByCode,
   ProjectTypeConfig,
   ProjectTypeConfigSchema,
+  ProjectGeofenceSchema,
   ProjectTypeSnapshot,
   SchoolLevel,
   SITE_STATUS_LABELS,
@@ -124,6 +125,17 @@ import {
  * | 16 | 2025-LOT-3-BATCH-3 (new)  | Oyo (SW)     | Ibadan North    | MG    | Handover recorded, waiting for review (no CoC: simplified)  |
  * | 17 | 2026-LOT-4-BATCH-3 (new)  | Ogun (SW)    | Abeokuta South  | MG    | Mobilising (kick-off held 9 days ago)                       |
  * | 18 | 2026-LOT-3-BATCH-1 (new)  | Anambra (SE) | Awka South      | DI    | CoC drafted, waiting for signatures                         |
+ * | 19 | 2026-LOT-1-BATCH-6 (new)  | Lagos (SW)   | Eti-Osa (Ikoyi) | DI    | Demo 4: the live 15-minute lifecycle (Execution → handover) |
+ *
+ * Demo 4 (#19, `client_demo_updates/demo_script_15min.md`): kick-off held 50 days ago and every
+ * pre-completion contract milestone done (stage Execution); one site and one facility unit (a block of
+ * two classrooms at 70 %, raised by a routine report accepted 6 days ago); a single work phase "Roof and
+ * finishes complete" ending 3 days after the seed day; one interim payment; a routine monitoring visit
+ * on the day after the seed day (the demo day: seed the day before) published and confirmed for the
+ * Resident Supervisor (form frozen, no follow-up checks). The project boundary is
+ * a perimeter around Ikoyi (with Banana Island, Parkview and Dolphin Estate) and Victoria Island
+ * (`DEMO4_PERIMETER`), because the presenter takes the photos live from there and a photo outside the
+ * boundary blocks Submit on the phone.
  *
  * New projects (#12–#18) are light demo data written directly (draft and parties through the setup
  * services, then status, scope, visits and milestones written directly; payments, phase changes, the
@@ -168,6 +180,7 @@ import {
  * | 16 | 5 (Ibadan North, Ibadan North East, Akinyele), mixed: 4 complete, 1 behind | Oduduwa Builders & Engineering Ltd | |
  * | 17 | 2 | Olumo Works & Services Ltd (INACTIVE: no signed contract on file) | Not yet rated |
  * | 18 | 3 | Eastline Engineering Nigeria Ltd | 3.5–4 |
+ * | 19 | 1 (Eti-Osa: Ikoyi) | Lagoon City Contractors Ltd | |
  *
  * Part 3 (wave 3, working plan 6; implementation plan E3 and F.4):
  * 8. Demo 2's contractor (Sahel Build & Civil Works Ltd) flagged: its 5 accepted reports rating
@@ -265,6 +278,23 @@ const STORIES: Story[] = [
   { n: 16, source: null, model: "MG", year: 2025, lot: 3, batch: 3, stateCode: "OY", lgaCode: "OY-IBADAN-NORTH", school: "LGEA Primary School, Agbowo", name: "Provision of a Motorized Borehole and VIP Toilets at LGEA Primary School, Agbowo, Ibadan North", lat: 7.4382, lng: 3.9102, story: "Handover recorded, waiting for review" },
   { n: 17, source: null, model: "MG", year: 2026, lot: 4, batch: 3, stateCode: "OG", lgaCode: "OG-ABEOKUTA-SOUTH", school: "Community Junior Secondary School, Ake", name: "Construction of Classrooms and Perimeter Fencing at Community Junior Secondary School, Ake, Abeokuta South", lat: 7.1559, lng: 3.3453, story: "Mobilising" },
   { n: 18, source: null, model: "DI", year: 2026, lot: 3, batch: 1, stateCode: "AN", lgaCode: "AN-AWKA-SOUTH", school: "Central School, Awka", name: "Construction and Equipping of an ECCDE Centre at Central School, Awka", lat: 6.2102, lng: 7.0702, story: "CoC drafted, waiting for signatures" },
+  { n: 19, source: null, model: "DI", year: 2026, lot: 1, batch: 6, stateCode: "LA", lgaCode: "LA-ETI-OSA", school: "LGEA Primary School, Ikoyi", name: "Construction of a Block of Two (2) Classrooms with Office & Store at LGEA Primary School, Ikoyi", lat: 6.4495, lng: 3.43, story: "Demo 4: live lifecycle" },
+];
+
+/**
+ * Demo 4's boundary: Ikoyi (Obalende to Banana Island, Parkview and Dolphin Estate) and Victoria
+ * Island (Bar Beach to Oniru), [longitude, latitude], clockwise from Obalende. The project's tolerance
+ * band (100 m) adds a margin round it.
+ */
+const DEMO4_PERIMETER: Array<[number, number]> = [
+  [3.395, 6.46],
+  [3.415, 6.4705],
+  [3.45, 6.4725],
+  [3.4655, 6.45],
+  [3.4705, 6.433],
+  [3.45, 6.412],
+  [3.405, 6.405],
+  [3.392, 6.435],
 ];
 
 /** State regions (zone → state), reusing the Phase 11 rows (codes N, S, N-KAN, N-KAD, S-LAG, S-OGU). */
@@ -1215,6 +1245,9 @@ const SITE_PLANS: Record<number, SitePlan> = {
       ["LGEA Primary School, Isale-Igbein", "PRIMARY", "OG-ABEOKUTA-SOUTH", 7.1452, 3.3501],
     ],
   },
+  19: {
+    sites: [["LGEA Primary School, Ikoyi", "PRIMARY", "LA-ETI-OSA", 6.4495, 3.43]],
+  },
   18: {
     sites: [
       ["Central School, Awka", "PRIMARY", "AN-AWKA-SOUTH", 6.2102, 7.0702],
@@ -1335,7 +1368,7 @@ const CONTRACTORS: ContractorSeed[] = [
   { name: "Olumo Works & Services Ltd", rc: "RC 1702945", tin: "14572380-0001", stateCode: "OG", address: "12 Lalubu Street, Oke-Ilewo, Abeokuta", email: "admin@olumoworks.example.com", phone: "+234 803 555 0305", status: "INACTIVE", stories: [17] },
   { name: "Danjuma & Sons Construction Ltd", rc: "RC 845117", tin: "08451173-0001", stateCode: "BO", address: "5 Baga Road, Maiduguri", email: "office@danjumasons.example.com", phone: "+234 803 555 0306", status: "ACTIVE", stories: [15] },
   { name: "Oduduwa Builders & Engineering Ltd", rc: "RC 1290384", tin: "12903841-0001", stateCode: "OY", address: "34 Ring Road, Ibadan", email: "info@oduduwabuilders.example.com", phone: "+234 803 555 0307", status: "ACTIVE", stories: [5, 16] },
-  { name: "Lagoon City Contractors Ltd", rc: "RC 1035672", tin: "10356720-0001", stateCode: "LA", address: "8 Ikorodu Road, Yaba, Lagos", email: "contracts@lagooncity.example.com", phone: "+234 803 555 0308", status: "ACTIVE", stories: [3, 4] },
+  { name: "Lagoon City Contractors Ltd", rc: "RC 1035672", tin: "10356720-0001", stateCode: "LA", address: "8 Ikorodu Road, Yaba, Lagos", email: "contracts@lagooncity.example.com", phone: "+234 803 555 0308", status: "ACTIVE", stories: [3, 4, 19] },
   { name: "Garden City Works Nigeria Ltd", rc: "RC 1129450", tin: "11294503-0001", stateCode: "RI", address: "17 Aba Road, Port Harcourt", email: "info@gardencityworks.example.com", phone: "+234 803 555 0309", status: "ACTIVE", stories: [9, 10] },
   { name: "Kainji Works & Engineering Ltd", rc: "RC 1648821", tin: "16488219-0001", stateCode: "NI", address: "3 Paiko Road, Minna", email: "projects@kainjiworks.example.com", phone: "+234 803 555 0310", status: "ACTIVE", stories: [7, 13] },
 ];
@@ -1643,6 +1676,93 @@ async function createCapture(
       },
     },
   });
+}
+
+// ---- Demo 4 (#19): the live 15-minute lifecycle ---------------------------------------------------
+
+/**
+ * Demo 4: in Execution with one work phase about to end, ready for the live monitoring report.
+ * Light demo data like #12 (contract history, scope and the earlier report written directly), the
+ * payment through the real service, today's visit with a form frozen by the real form library.
+ */
+async function demo4Story(ctx: Ctx, projectId: string): Promise<void> {
+  // The demo runs the day after the seed: its visit, the work phase end and the earlier report count from then.
+  const demoDay = addDays(ctx.today, 1);
+  const geofence = ProjectGeofenceSchema.parse({ mode: "PERIMETER", perimeterCoordinates: DEMO4_PERIMETER, siteLabel: "Ikoyi and Victoria Island" });
+  await prisma.project.update({
+    where: { id: projectId },
+    data: {
+      geofenceMode: "PERIMETER",
+      geofenceGeoJson: geofence as unknown as Prisma.InputJsonValue,
+      geofenceToleranceMeters: 100,
+      defaultVisitOfficerIds: [ctx.resident.userId],
+    },
+  });
+  await contractHistory(ctx, projectId, "UBEC/DI/2026/LA/0106", 50);
+  const sum = await lightScope(
+    ctx,
+    projectId,
+    [["Roof and finishes complete", -40, 3]],
+    [
+      {
+        facility: "CLASSROOM",
+        label: "Block of two classrooms with office & store",
+        startSprint: 1,
+        endSprint: 1,
+        progressPct: 70,
+        lines: [
+          ["Substructure: excavation, foundations and ground floor slab", "m2", 210, 95_000],
+          ["Superstructure: block walls, columns, lintels and roof", "m2", 210, 140_000],
+          ["Finishes: plaster, paint, doors and windows", "m2", 620, 18_500],
+        ],
+      },
+    ]
+  );
+  await acceptedVisit(ctx, projectId, ctx.resident, 6, "ROUTINE", "Routine monitoring visit: roof covering complete; plastering under way inside the classrooms. Workers in PPE.", true);
+  const sprint = await prisma.projectSprint.findFirstOrThrow({ where: { projectId, number: 1 }, select: { id: true } });
+  await recordPayment(projectId, ctx.finance, {
+    kind: "INTERIM",
+    paidOn: addDays(ctx.today, -25),
+    grossAmountNgn: round2(sum * 0.35),
+    reference: voucherRef(story0(19), 1),
+    description: "Interim payment 1: roof structure and block work",
+    sprintId: sprint.id,
+  });
+  // The demo day's routine visit, published three days before it and confirmed by the Resident Supervisor.
+  await prisma.$transaction(
+    async (tx) => {
+      const form = await freezeVisitFormSnapshot(tx, {
+        projectId,
+        visitKind: "ROUTINE",
+        visitDate: demoDay,
+        rechecks: [],
+        completedUnitIds: await completedUnitIdsFor(tx, projectId),
+        builtAt: new Date(`${addDays(demoDay, -3)}T08:00:00.000Z`),
+        builtByUserId: ctx.monitor.userId,
+      });
+      await tx.visit.create({
+        data: {
+          projectId,
+          visitKind: "ROUTINE",
+          status: "PLANNED",
+          originalPlannedDate: demoDay,
+          plannedDate: demoDay,
+          sprintId: sprint.id,
+          confirmation: "CONFIRMED",
+          confirmedAt: new Date(`${addDays(demoDay, -2)}T07:40:00.000Z`),
+          formSnapshotId: form.id,
+          formHash: form.contentSha256,
+          formAssembledAt: new Date(`${addDays(demoDay, -3)}T08:00:00.000Z`),
+          submissionDeadline: addDays(demoDay, 2),
+          publishedAt: new Date(`${addDays(demoDay, -3)}T08:00:00.000Z`),
+          publishedByUserId: ctx.monitor.userId,
+          createdByUserId: ctx.monitor.userId,
+          assignees: { create: { userId: ctx.resident.userId, isLead: true } },
+        },
+      });
+    },
+    { timeout: 60_000 }
+  );
 }
 
 // ---- 7. Demo 1 monitoring story (real acceptance) ------------------------------------------------
@@ -3036,6 +3156,13 @@ export async function seedDemoOverlay(): Promise<void> {
     await prisma.visit.deleteMany({ where: { projectId: id, status: "PROPOSED" } });
     await draftCompletionCertificate(id, ctx.dpp, { completionDate: addDays(today, -3) });
     idByStory.set(18, id);
+  }
+
+  // #19 Demo 4 (Lagos, Ikoyi): the live 15-minute lifecycle. Header: "Demo 4".
+  {
+    const id = await newProject(ctx, story(19), { contractorId: contractors.get("Zuma Rock Construction Company Ltd")!, budget: 65_000_000, activatedDaysAgo: 60, assign: [ctx.monitor, ctx.resident] });
+    await demo4Story(ctx, id);
+    idByStory.set(19, id);
   }
 
   // ---- Part 2 (wave 2): sites, contractor register, Demo 1 monitoring story, rating reports ---------
