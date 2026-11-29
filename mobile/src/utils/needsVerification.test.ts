@@ -43,11 +43,14 @@ import {
   verificationView,
   EMPTY_VERIFICATION_LOCAL_STATE,
   parseVerificationLocalState,
+  verificationAnsweredTabKeys,
+  verificationScopeBanner,
   type NeedsVerificationDraft,
   type StoredNeedsVerification,
   type StoredNeedsVerificationDraft,
 } from './needsVerification';
 import { formScreens, type PhoneCaptureFact } from './visitForm';
+import { formTabs, tabSubmitGate } from './formTabs';
 
 const ROW_A = '11111111-1111-4111-8111-111111111111';
 const ROW_B = '22222222-2222-4222-8222-222222222222';
@@ -463,5 +466,42 @@ describe('needs verification: screen wording', () => {
   it('counts located sites of the form only', () => {
     assert.equal(locatedSitesText(2, [{ siteNumber: 1 }, { siteNumber: 9 }], [1, 2]), '1 of 2 sites located');
     assert.equal(locatedSitesText(1, [{ siteNumber: 1 }], [1]), '1 of 1 site located');
+  });
+});
+
+describe('needs verification: tabs and scope banner (2026-11-27)', () => {
+  const form = buildForm();
+  const screens = formScreens(verificationSnapshot(form));
+
+  it('one tab per site and per facilities breakdown row; each complete on its own block', () => {
+    const empty = formTabs(screens, checkVerificationDraft(form, draft(), []), { visited: new Set() });
+    assert.deepEqual(empty.map((t) => t.key), ['n:site:1', `n:row:${ROW_A}`, 'n:site:2', `n:row:${ROW_B}`]);
+    assert.ok(empty.every((t) => !t.complete && t.mark === 'NOT_OPENED'));
+    assert.equal(tabSubmitGate(empty).reason, '4 sections incomplete');
+
+    // Site 2 and its row filled first; site 1 still owes its location.
+    const answers = completeAnswers().filter((a) => a.path.startsWith('n:site:2') || a.path.startsWith(`n:row:${ROW_B}`));
+    const partial = formTabs(screens, checkVerificationDraft(form, draft({ answers, siteLocations: [siteLocationFromFix(2, fix(12.1, 8.6))] }), allFacts), { visited: new Set(['n:site:1']) });
+    assert.deepEqual(partial.map((t) => t.mark), ['INCOMPLETE', 'NOT_OPENED', 'DONE', 'DONE']);
+    assert.ok(partial[0].issues.some((i) => i.code === 'SITE_LOCATION_MISSING'), 'a missing location keeps the site tab incomplete');
+    assert.deepEqual(tabSubmitGate(partial), { ready: false, incompleteCount: 2, reason: '2 sections incomplete', firstIncompleteIndex: 0 });
+
+    const full = formTabs(screens, checkVerificationDraft(form, draft({ answers: completeAnswers(), siteLocations: bothLocations() }), allFacts), { visited: new Set() });
+    assert.equal(tabSubmitGate(full).ready, true);
+  });
+
+  it('a recorded location or an answer marks a tab as worked in', () => {
+    const keys = verificationAnsweredTabKeys(screens, { answers: [{ path: `n:row:${ROW_A}/existing-quantity`, value: 3, comment: null, captures: [] }], siteLocations: [siteLocationFromFix(2, fix(12.1, 8.6)), siteLocationFromFix(9, fix(1, 1))] });
+    assert.deepEqual([...keys].sort(), [`n:row:${ROW_A}`, 'n:site:2']);
+  });
+
+  it('the banner names the sites and the proposed project, before any works', () => {
+    assert.deepEqual(verificationScopeBanner(form), {
+      title: 'What this report covers',
+      text: 'This site verification covers the 2 sites listed for proposed project 2027-DI-004, before any works.',
+      details: [],
+    });
+    const beap = { ...form, context: { ...form.context, purpose: 'BEAP_REVIEW' as const }, sites: form.sites.slice(0, 1) };
+    assert.equal(verificationScopeBanner(beap).text, 'This BEAP site visit covers the site listed for proposed project 2027-DI-004, before any works.');
   });
 });

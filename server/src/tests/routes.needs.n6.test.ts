@@ -320,6 +320,9 @@ describe('needs pipeline N6 A1: the portfolio and its approval chain (2028 DI cy
     assert.equal(await prisma.needsSubmission.count({ where: { cycleId: ids.di2028, kind: 'PORTFOLIO' } }), 0, 'nothing written');
     // The request's own queue entry is not a portfolio task (and it carries no INCLUDE_IN_PORTFOLIO).
     assert.deepEqual((await ok(PROCUREMENT, 'get', `/proposals/${P.ooc}`)).allowedActions, []);
+    // "Next" names the request's own chain (Executive Secretary), not the portfolio's first step.
+    assert.equal((await ok(PROCUREMENT, 'get', `/proposals/${P.ooc}`)).nextActor, 'Approval: Executive Secretary approval');
+    assert.equal((await ok(PROCUREMENT, 'get', `/proposals/${P.a}`)).nextActor, 'Approval: Management review');
   });
 
   it('below the line cannot be included (422 NEEDS_BELOW_LINE_INCLUDED); at least one must be (422 NEEDS_PORTFOLIO_EMPTY); exclusions need a reason (400)', async () => {

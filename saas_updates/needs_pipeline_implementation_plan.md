@@ -1,6 +1,6 @@
 # Needs Pipeline: from identified need to funded project (N0–N9)
 
-Status: **done.** Wave 1 (N0 + N1) and wave 2 (N2 + N3) built 2026-11-26; wave 3 (N4 + N5 + N7a), wave 4 (N6 + N7b–e) and wave 5 (N8 + N9) built 2026-11-27. Owed: the web click-through, the device run, the demo rehearsal and the wave 2–5 migrations on the demo database. Written 2026-11-26, the day before the Minister of Education demo (2026-11-27). Wave 1 was executed on the owner's instruction that day on the section 3 assumptions (section 16.1 had no answers yet): fold the demo answers into 16.1 before wave 2 starts. Contract names: section 17.
+Status: **done.** Wave 1 (N0 + N1) and wave 2 (N2 + N3) built 2026-11-26; wave 3 (N4 + N5 + N7a), wave 4 (N6 + N7b–e) and wave 5 (N8 + N9) built 2026-11-27. Owed: the web click-through, the device run and the demo rehearsal. The wave 2–5 migrations were applied to the demo database and it was reseeded on 2026-11-27 (wave file 5.8). Written 2026-11-26, the day before the Minister of Education demo (2026-11-27). Wave 1 was executed on the owner's instruction that day on the section 3 assumptions (section 16.1 had no answers yet): fold the demo answers into 16.1 before wave 2 starts. Contract names: section 17.
 
 ## 1. Goal
 
@@ -410,7 +410,7 @@ Decisions, deviations and the review are in `needs_pipeline/wave4_approval_fundi
 
 ### 16.6 Wave 5 (2026-11-27)
 
-Decisions, deviations and the review are in `needs_pipeline/wave5_field_seed_docs.md` section 5. The owner's answers to the clarification round (5.1): the verification form is two reserved form library sections frozen on each verification (no new `VisitKind`); acceptance corrects the sites, files the photos and pre-fills the site verification (method FIELD_APP), the validator still decides; a web track was added; kano.dpp@ gets a mobile role. The normal seed now holds the 2027 cycles and every PRG project's converted proposal: needs tests that open their own cycles call `clearSeededNeedsPipeline` first. Follow-ups: an override path for a review refused by separation, the BEAP_REVIEW success path end to end, the demo PDFs printing "PRG-110", `procurement@` in the web Switch user cast. Owed: web click-through (6g–6k), device run (4.13), demo rehearsal, the wave 2–5 migrations on `insite_assurance`.
+Decisions, deviations and the review are in `needs_pipeline/wave5_field_seed_docs.md` section 5. The owner's answers to the clarification round (5.1): the verification form is two reserved form library sections frozen on each verification (no new `VisitKind`); acceptance corrects the sites, files the photos and pre-fills the site verification (method FIELD_APP), the validator still decides; a web track was added; kano.dpp@ gets a mobile role. The normal seed now holds the 2027 cycles and every PRG project's converted proposal: needs tests that open their own cycles call `clearSeededNeedsPipeline` first. Follow-ups: an override path for a review refused by separation, the BEAP_REVIEW success path end to end (the demo PDFs and `procurement@` in Switch user were done after the wave). Owed: web click-through (6g–6k), device run (4.13, 4.14), demo rehearsal. After the wave (5.8): migrations applied and the demo database reseeded, one term (work phase) swept through the product, mobile form tabs and the work phase banner.
 
 ### 16.3 Wave 1 (2026-11-26)
 

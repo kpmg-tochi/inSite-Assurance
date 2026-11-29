@@ -226,6 +226,9 @@ Section 3. The seed prints the table.
 | Contract / Kick-off minutes / Kick-off notice receipt / Supervisor assignment / Certificate of completion (doc types) | Signed contract / Kick-off meeting minutes / Evidence of receipt (kick-off notification) / Supervisor assignment record / Certificate of Completion (CoC) |
 | Head of M&E / Head of Physical Planning | Director, Monitoring & Evaluation / Director, Physical Planning |
 | Independent monitor | Independent M&E firm |
+| Milestone (for a work phase) | Work phase; "milestone" only for contract milestones (key dates: award, signing, kick-off, mobilisation, programme of works accepted, CoC issued, handover …), "contract milestone" where it could be read as a work phase (owner, 2026-11-27) |
+| Phase (bare) | Work phase (a time-boxed portion of the works) or stage of the project cycle (Kick-off, Mobilisation, Execution, Handover, Defects liability period, Closed …); never a bare "phase" (owner, 2026-11-27) |
+| Construction phase | Stage (project cycle), e.g. "Stage: Execution" (owner, 2026-11-27) |
 
 ---
 

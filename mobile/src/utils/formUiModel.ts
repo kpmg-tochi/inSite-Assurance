@@ -281,12 +281,6 @@ export function progressText(done: number, total: number): string {
   return `${done} of ${total} section${total === 1 ? '' : 's'} complete`;
 }
 
-/** "2 to fix" / "Complete" for the section list. */
-export function screenStatusText(check: Pick<DraftCheck, 'byScreen'>, key: string): string {
-  const n = check.byScreen.get(key)?.length ?? 0;
-  return n === 0 ? 'Complete' : `${n} to fix`;
-}
-
 // ---------------------------------------------------------------------------
 // Review
 // ---------------------------------------------------------------------------

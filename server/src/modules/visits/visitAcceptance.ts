@@ -321,7 +321,7 @@ export async function acceptSubmission(
     });
     for (const v of later) await cancelVisitRow(tx, v, { reason: `The contractor was on site at the mobilisation check of ${dayText(visit.plannedDate)}.`, userId: null });
     if (done || later.length) {
-      await audit('VISIT_UPDATED', `Mobilisation confirmed by the monitoring visit of ${visit.plannedDate}: ${done} milestone(s) completed, ${later.length} later mobilisation check(s) cancelled.`, {
+      await audit('VISIT_UPDATED', `Mobilisation confirmed by the monitoring visit of ${visit.plannedDate}: ${done} contract milestone(s) completed, ${later.length} later mobilisation check(s) cancelled.`, {
         visitId: visit.id,
         cancelledVisitIds: later.map((v) => v.id),
       });

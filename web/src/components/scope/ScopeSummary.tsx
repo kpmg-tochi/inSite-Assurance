@@ -74,7 +74,7 @@ export function ScopeSummary({
       phaseValue = "Not started";
       phaseNote = `Work phase 1 starts ${formatDateShort(next.startDate)}`;
     } else if (next) {
-      phaseValue = "Between phases";
+      phaseValue = "Between work phases";
       phaseNote = `Work phase ${next.number} starts ${formatDateShort(next.startDate)}`;
     } else {
       phaseValue = verified === sprints.length ? "All verified" : "All ended";

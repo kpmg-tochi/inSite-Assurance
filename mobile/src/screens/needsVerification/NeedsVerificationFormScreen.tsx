@@ -23,25 +23,30 @@ import { InfoCallout } from '../../components/common';
 import {
   FormBlockedView,
   FormHeader,
+  FormScopeBannerView,
   FormSectionBody,
-  FormSectionNav,
-  FormSectionsSheet,
+  FormTabBar,
+  FormTabFooter,
   formScreenStyles as styles,
   formStyles,
+  TabIssuesCard,
   takeRequestedFormScreen,
 } from '../../components/form';
 import { useFormDraftEditor, type DraftCaptureSource } from '../../components/form/useDraftEditor';
 import { SiteLocationCard } from '../../components/needsVerification/SiteLocationCard';
 import { addAnswerCapture, captureUnitForSlot, formProgress, formScreens, removeAnswerCapture, setAnswerComment, setAnswerValue, type PhotoSlot } from '../../utils/visitForm';
 import { firstScreenWithIssues } from '../../utils/formUiModel';
+import { formTabs, tabPositionText, tabSubmitGate, withVisited } from '../../utils/formTabs';
 import {
   checkVerificationDraft,
   NO_LOCATION_FIX_MESSAGE,
   siteLocationFromFix,
   upsertSiteLocation,
   verificationFormAccess,
+  verificationAnsweredTabKeys,
   verificationLabel,
   verificationScope,
+  verificationScopeBanner,
   verificationSnapshot,
   type CachedNeedsVerificationForm,
   type NeedsVerificationDraft,
@@ -50,8 +55,9 @@ import {
 import { formatMobileErrorMessage } from '../../utils/errorFormatter';
 
 /**
- * Needs pipeline wave 5 (N8): the field verification form, one section per screen (a section per
- * school site, then one per facilities breakdown row of that site), rendered with the visit form's
+ * Needs pipeline wave 5 (N8): the field verification form, one tab per section (a section per school
+ * site, then one per facilities breakdown row of that site; since 2026-11-27 filled in any order, the
+ * review opening only when every tab is complete), rendered with the visit form's
  * pieces (`FormSections`, `FormFieldCard`). Each site section starts with its location card
  * ("Record location here"). The draft is saved on every change; a queued, sent or refused one opens
  * read-only. Works offline.
@@ -82,7 +88,8 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>({ kind: 'LOADING' });
   const [screenIndex, setScreenIndex] = useState(0);
-  const [showSections, setShowSections] = useState(false);
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraTarget | null>(null);
   const [locating, setLocating] = useState<number | null>(null);
@@ -122,7 +129,10 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
       const screens = formScreens(verificationSnapshot(form.form));
       const requested = takeRequestedFormScreen(v.id);
       const requestedIndex = requested ? screens.findIndex((s) => s.key === requested) : -1;
-      setScreenIndex(requestedIndex >= 0 ? requestedIndex : access.mode === 'EDIT' ? firstScreenWithIssues(screens, check) : 0);
+      const initialIndex = requestedIndex >= 0 ? requestedIndex : access.mode === 'EDIT' ? firstScreenWithIssues(screens, check) : 0;
+      setScreenIndex(initialIndex);
+      setVisited(withVisited(verificationAnsweredTabKeys(screens, stored.draft), screens[initialIndex]?.key));
+      setShowAll(false);
       setDraft(stored.draft);
       setPhase({ kind: 'READY', data: { v, form, readOnly: access.mode === 'READ_ONLY' ? { title: access.title, message: access.message } : null } });
     } catch (err) {
@@ -161,6 +171,15 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [screenIndex]);
+
+  // The open tab counts as visited (its issues show from now on).
+  const screenKey = screen?.key ?? null;
+  useEffect(() => {
+    setVisited((v) => withVisited(v, screenKey));
+  }, [screenKey]);
+
+  const tabs = useMemo(() => (check ? formTabs(screens, check, { visited, showAll }) : []), [screens, check, visited, showAll]);
+  const gate = useMemo(() => tabSubmitGate(tabs), [tabs]);
 
   // ----- answers -----
   const onValue = (path: string, value: VisitFormAnswerInput['value']) => update((d) => ({ ...d, answers: setAnswerValue(d.answers, path, value) }));
@@ -250,12 +269,13 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
   };
 
   // ----- navigation -----
-  const goTo = (i: number) => {
-    setShowSections(false);
-    setScreenIndex(Math.max(0, Math.min(i, screens.length - 1)));
+  const goTo = (i: number) => setScreenIndex(Math.max(0, Math.min(i, screens.length - 1)));
+  const showIncomplete = () => {
+    setShowAll(true);
+    if (gate.firstIncompleteIndex !== null) goTo(gate.firstIncompleteIndex);
   };
   const toReview = async () => {
-    setShowSections(false);
+    if (!gate.ready) return showIncomplete();
     await saver.flush().catch(() => undefined);
     navigation.navigate('NeedsVerificationReview', { verificationId });
   };
@@ -269,13 +289,12 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
   const header = (
     <FormHeader
       title={data ? verificationLabel(data.v.dto) : 'Site verification'}
-      subtitle={data && screen ? `Section ${screenIndex + 1} of ${screens.length} · ${screen.title}` : null}
+      subtitle={data && screen ? `${tabPositionText(screenIndex, screens.length)} · ${screen.title}` : null}
       backLabel="‹ Back"
       backA11yLabel="Back to the site verification"
       onBack={() => void back()}
       topInset={insets.top}
       progress={progress}
-      onShowSections={() => setShowSections(true)}
     />
   );
 
@@ -307,12 +326,16 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
   const siteNumber = siteNumberOfKey(screen.key);
   const site = siteNumber !== null ? data.form.form.sites.find((s) => s.siteNumber === siteNumber) ?? null : null;
   const locationIssue = sectionIssues?.find((i) => i.code === 'SITE_LOCATION_MISSING')?.message ?? null;
+  const tab = tabs[screen.index];
 
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
       {header}
+      <FormTabBar tabs={tabs} selectedIndex={screen.index} onSelect={goTo} />
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+        <FormScopeBannerView banner={verificationScopeBanner(data.form.form)} />
+
         {data.readOnly && (
           <View style={{ marginBottom: 12 }}>
             <InfoCallout variant="info" title={data.readOnly.title} description={data.readOnly.message} />
@@ -326,6 +349,8 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
             </TouchableOpacity>
           </View>
         )}
+
+        {!readOnly && tab?.mark === 'INCOMPLETE' ? <TabIssuesCard issues={tab.issues} /> : null}
 
         <FormSectionBody
           screen={screen}
@@ -361,20 +386,8 @@ export default function NeedsVerificationFormScreen({ route, navigation }: RootS
         {editor.saveError ? <Text style={formStyles.error}>Not saved: {editor.saveError}</Text> : null}
         {error ? <Text style={formStyles.error}>{error}</Text> : null}
 
-        <FormSectionNav screenIndex={screenIndex} count={screens.length} readOnly={readOnly} onGo={goTo} onReview={() => void toReview()} />
+        <FormTabFooter gate={gate} readOnly={readOnly} onReview={() => void toReview()} onShowIncomplete={showIncomplete} />
       </ScrollView>
-
-      <FormSectionsSheet
-        visible={showSections}
-        screens={screens}
-        check={check}
-        screenIndex={screenIndex}
-        readOnly={readOnly}
-        bottomInset={insets.bottom}
-        onGo={goTo}
-        onReview={() => void toReview()}
-        onClose={() => setShowSections(false)}
-      />
       <SiteEvidenceCameraModal visible={Boolean(camera)} title={camera?.title ?? 'Site verification photo'} onSubmit={(b) => void onPhotos(b)} onClose={() => setCamera(null)} />
     </View>
   );

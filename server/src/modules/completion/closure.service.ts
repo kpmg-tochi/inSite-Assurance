@@ -118,7 +118,7 @@ async function evaluateItems(db: Db, projectId: string, items: ClosureChecklistI
           met: rows.length > 0 && open.length === 0,
           detail:
             rows.length === 0
-              ? `No milestone "${item.milestoneKey}" on this project.`
+              ? `No contract milestone "${item.milestoneKey}" on this project.`
               : open.length === 0
                 ? 'Done.'
                 : open[0].dueDate

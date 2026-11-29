@@ -1,20 +1,20 @@
 import React from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { VisitFormAnswerInput, VisitFormSnapshotBlock, VisitFormSnapshotField } from '@insite/shared';
 import type { CaptureRecord } from '../../storage/captureStore';
 import type { VoiceRecordingResult } from '../audio';
 import { InfoCallout } from '../common';
-import { answerFor, type DraftCheck, type FormIssue, type FormScreen, type PhoneCaptureFact, type PhotoSlot } from '../../utils/visitForm';
-import { progressText, screenStatusText, type IssueGroup } from '../../utils/formUiModel';
+import { answerFor, type FormIssue, type FormScreen, type PhoneCaptureFact, type PhotoSlot } from '../../utils/visitForm';
+import { progressText, type IssueGroup } from '../../utils/formUiModel';
 import { FormFieldCard } from './FormFieldCard';
 import { FORM_COLORS, formStyles } from './formStyles';
 
 /**
- * The pieces of a section-by-section form (redesign R5c), shared by the visit form and the needs
- * verification form (needs pipeline wave 5): the header with progress, one section's questions, the
- * previous / next / review buttons, the "All sections" sheet and the review's "To fix" card. Screens
- * keep their own loading, drafts and captures; these only render.
+ * The pieces of a sectioned form (redesign R5c), shared by the visit form and the needs verification
+ * form (needs pipeline wave 5): the header with progress, one section's questions and the review's
+ * "To fix" card. Since 2026-11-27 the sections are tabs filled in any order (`FormTabs.tsx`: tab bar,
+ * scope banner, review gate). Screens keep their own loading, drafts and captures; these only render.
  */
 
 export function FormHeader({
@@ -106,6 +106,7 @@ export function FormSectionBody({
   timeZone,
   handlers,
   emptyText = 'This facility has no questions on this monitoring visit.',
+  subtitle,
   children,
 }: {
   screen: FormScreen;
@@ -118,6 +119,8 @@ export function FormSectionBody({
   timeZone: string | null;
   handlers: FormSectionHandlers;
   emptyText?: string;
+  /** A line under the title (a facility tab's work phase, a follow-up checks count). */
+  subtitle?: string | null;
   /** Shown under the section's title, above its questions (e.g. the site's location card). */
   children?: React.ReactNode;
 }) {
@@ -126,6 +129,7 @@ export function FormSectionBody({
       <Text style={styles.sectionTitle} accessibilityRole="header">
         {screen.title}
       </Text>
+      {subtitle ? <Text style={formStyles.unitTag}>{subtitle}</Text> : null}
       {screen.description ? <Text style={[formStyles.meta, { marginBottom: 8 }]}>{screen.description}</Text> : null}
       {screen.kind === 'FACILITY' && screen.units.length > 0 ? (
         <Text style={[formStyles.meta, { marginBottom: 8 }]}>
@@ -162,109 +166,6 @@ export function FormSectionBody({
         </Text>
       )}
     </>
-  );
-}
-
-/** Previous / Next section / Review and submit, and the "saved as you go" note. */
-export function FormSectionNav({
-  screenIndex,
-  count,
-  readOnly,
-  onGo,
-  onReview,
-  reviewLabel = 'Review and submit',
-}: {
-  screenIndex: number;
-  count: number;
-  readOnly: boolean;
-  onGo: (index: number) => void;
-  onReview: () => void;
-  reviewLabel?: string;
-}) {
-  const isLast = screenIndex === count - 1;
-  return (
-    <>
-      <View style={[formStyles.row, { marginTop: 16 }]}>
-        {screenIndex > 0 && (
-          <TouchableOpacity style={formStyles.secondaryButton} onPress={() => onGo(screenIndex - 1)} accessibilityRole="button" accessibilityLabel="Previous section">
-            <Text style={formStyles.secondaryButtonText}>Previous</Text>
-          </TouchableOpacity>
-        )}
-        {!isLast ? (
-          <TouchableOpacity style={formStyles.primaryButton} onPress={() => onGo(screenIndex + 1)} accessibilityRole="button" accessibilityLabel="Next section">
-            <Text style={formStyles.primaryButtonText}>Next section</Text>
-          </TouchableOpacity>
-        ) : !readOnly ? (
-          <TouchableOpacity style={formStyles.primaryButton} onPress={onReview} accessibilityRole="button">
-            <Text style={formStyles.primaryButtonText}>{reviewLabel}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
-      {!readOnly && <Text style={[formStyles.meta, { marginTop: 12 }]}>Saved on this phone as you go.</Text>}
-    </>
-  );
-}
-
-/** The "All sections" sheet: every section with its state, and the review. */
-export function FormSectionsSheet({
-  visible,
-  screens,
-  check,
-  screenIndex,
-  readOnly,
-  bottomInset,
-  onGo,
-  onReview,
-  onClose,
-}: {
-  visible: boolean;
-  screens: FormScreen[];
-  check: Pick<DraftCheck, 'byScreen'>;
-  screenIndex: number;
-  readOnly: boolean;
-  bottomInset: number;
-  onGo: (index: number) => void;
-  onReview: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: bottomInset + 16 }]} accessibilityViewIsModal>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Sections
-          </Text>
-          <ScrollView style={{ maxHeight: 420 }}>
-            {screens.map((s, i) => {
-              const status = screenStatusText(check, s.key);
-              return (
-                <TouchableOpacity
-                  key={s.key}
-                  style={[styles.sectionRow, i === screenIndex && styles.sectionRowOn]}
-                  onPress={() => onGo(i)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: i === screenIndex }}
-                  accessibilityLabel={`Section ${i + 1}, ${s.title}, ${status}`}
-                >
-                  <Text style={formStyles.label}>
-                    {i + 1}. {s.title}
-                  </Text>
-                  <Text style={[formStyles.meta, { color: status === 'Complete' ? FORM_COLORS.ok : FORM_COLORS.error }]}>{status}</Text>
-                </TouchableOpacity>
-              );
-            })}
-            {!readOnly && (
-              <TouchableOpacity style={styles.sectionRow} onPress={onReview} accessibilityRole="button">
-                <Text style={formStyles.label}>Review and submit</Text>
-              </TouchableOpacity>
-            )}
-          </ScrollView>
-          <TouchableOpacity onPress={onClose} accessibilityRole="button">
-            <Text style={formStyles.link}>Close</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -316,8 +217,4 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: FORM_COLORS.text, marginBottom: 6 },
   groupTitle: { fontSize: 13, fontWeight: '800', color: FORM_COLORS.brand, paddingVertical: 4 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
-  sectionRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  sectionRowOn: { backgroundColor: '#EEF7F4' },
 });

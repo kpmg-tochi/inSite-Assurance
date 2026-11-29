@@ -258,7 +258,7 @@ function issuesFor(payload: SaveProjectTypeRequestInput, skipPayments = false): 
     const [root, key, index, field] = i.path;
     if (root === "config" && key === "contractMilestones" && typeof index === "number") {
       const fieldLabel = field ? MILESTONE_FIELD_LABELS[String(field)] ?? String(field) : null;
-      return { section, message: `Milestone ${index + 1}${fieldLabel ? ` (${fieldLabel})` : ""}: ${i.message}` };
+      return { section, message: `Contract milestone ${index + 1}${fieldLabel ? ` (${fieldLabel})` : ""}: ${i.message}` };
     }
     if (root === "workflowTemplateId") return { section, message: "Choose a workflow template." };
     if (typeof root === "string" && GENERAL_FIELD_LABELS[root]) return { section, message: `${GENERAL_FIELD_LABELS[root]}: ${i.message}` };

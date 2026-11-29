@@ -63,7 +63,7 @@ async function checkTransition(
   to: ConstructionPhase
 ): Promise<Check> {
   const no = (reason: string, overridable = false): Check => ({ allowed: false, reason, overridable });
-  if (project.status !== 'ACTIVE') return no('Only an active project changes phase.');
+  if (project.status !== 'ACTIVE') return no('Only an active project changes stage.');
   if (!CONSTRUCTION_PHASE_TRANSITIONS[project.constructionPhase].includes(to)) {
     return no(`A project cannot move from ${CONSTRUCTION_PHASE_LABELS[project.constructionPhase]} to ${CONSTRUCTION_PHASE_LABELS[to]}.`);
   }

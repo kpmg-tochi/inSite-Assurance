@@ -234,7 +234,7 @@ export async function tailorUbecRoles(db: Db, tenantId: string): Promise<void> {
     [
       UBEC_ROLE.UBEC_ME,
       "UBEC M&E Officer",
-      "UBEC Monitoring & Evaluation on the projects assigned to the officer: plans, carries out (field app) and reviews visits, verifies sprints, follows findings, runs final evaluations and signs Certificates of Completion for UBEC.",
+      "UBEC Monitoring & Evaluation on the projects assigned to the officer: plans, carries out (field app) and reviews monitoring visits, verifies work phases, follows findings, runs final evaluations and signs Certificates of Completion for UBEC.",
     ],
     [
       UBEC_ROLE.SUBEB_ME,

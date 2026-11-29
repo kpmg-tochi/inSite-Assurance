@@ -112,7 +112,7 @@ describe('Redesign R6d: payments name a sprint', () => {
     const payload = audit.payload as Record<string, unknown>;
     assert.equal(payload.sprintId, sprint.id);
     assert.equal(payload.sprintNumber, sprint.number);
-    assert.match(audit.summaryText, new RegExp(`for sprint ${sprint.number} `));
+    assert.match(audit.summaryText, new RegExp(`for work phase ${sprint.number} `));
   });
 
   it('refuses to remove a sprint a payment names, voided or not (409 SPRINT_IN_USE)', async () => {

@@ -67,7 +67,7 @@ export function MilestonesTab({ project }: { project: ProjectSummaryDto }) {
       ) : (
         <>
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <KpiCard title="Milestones" icon={<Flag className="h-4 w-4" />} value={data.summary.total} subtitle={`${data.summary.done} done or waived`} />
+            <KpiCard title="Contract milestones" icon={<Flag className="h-4 w-4" />} value={data.summary.total} subtitle={`${data.summary.done} done or waived`} />
             <KpiCard
               title="Overdue"
               icon={<CalendarClock className="h-4 w-4" />}

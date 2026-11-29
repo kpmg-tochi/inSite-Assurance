@@ -112,7 +112,7 @@ export function RaiseDefaultCaseDialog({
   const contractors = (compliance.data ?? []).filter((r) => r.contractStatus === "ACTIVE");
   const milestoneOptions = useMemo(
     () => [
-      { value: "", label: "Not about one milestone" },
+      { value: "", label: "Not about a contract milestone" },
       ...(milestones.data?.milestones ?? [])
         .filter((m) => m.status !== "DONE" && m.status !== "WAIVED")
         .filter((m) => !contractorId || m.projectContractorId === null || m.projectContractorId === contractorId)
@@ -159,7 +159,7 @@ export function RaiseDefaultCaseDialog({
           control={form.control}
           name="milestoneId"
           render={({ field }) => (
-            <CustomSelect label="Milestone (optional)" value={field.value} onChange={field.onChange} options={milestoneOptions} searchable={milestoneOptions.length > 8} />
+            <CustomSelect label="Contract milestone (optional)" value={field.value} onChange={field.onChange} options={milestoneOptions} searchable={milestoneOptions.length > 8} />
           )}
         />
         <div>

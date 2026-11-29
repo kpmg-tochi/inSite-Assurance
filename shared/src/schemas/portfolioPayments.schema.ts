@@ -13,6 +13,7 @@ import { NigeriaZoneCodeEnum } from '../data/nigeriaAdminAreas';
  */
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+const CsvList = z.string().trim().max(4000).optional();
 
 /** Period only (both screens). */
 export const PaymentPeriodQuerySchema = z.object({
@@ -24,6 +25,13 @@ export type PaymentPeriodQuery = z.infer<typeof PaymentPeriodQuerySchema>;
 export const PortfolioPaymentsQuerySchema = ProjectListFiltersSchema.merge(PaymentPeriodQuerySchema).extend({
   projectId: z.string().uuid().optional(),
   kind: PaymentKindEnum.optional(),
+  /** Comma-separated multi-select filters (portfolio payments filter modal). */
+  stateCodes: CsvList,
+  lgaCodes: CsvList,
+  projectTypeIds: CsvList,
+  fundingSourceCodes: CsvList,
+  contractorOrganizationIds: CsvList,
+  kinds: CsvList,
   /** "true": payments with at least one exception. */
   exceptionsOnly: z.enum(['true', 'false']).optional(),
   /** "true": voided payments are listed too (never counted in totals). */

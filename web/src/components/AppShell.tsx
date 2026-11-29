@@ -48,9 +48,8 @@ const FOCUSABLE =
  * navigation config under two small headers: "Platform" on top (home, Needs assessment, Contractors,
  * Settings), then "Project" (the selected project's code and year with "Change project", then its
  * pages), with the user menu at the bottom. Collapsed, the headers become thin dividers. The header
- * shows the project code and the page name, and "New project" (`NewProjectControl`: a menu in needs
- * pipeline workspaces, else the link for project creators). Below `lg` the
- * sidebar is an off-canvas drawer opened from the header.
+ * shows the project code and the page name. Below `lg` the sidebar is an off-canvas drawer opened
+ * from the header.
  */
 export function AppShell({
   selectedProject,
@@ -162,8 +161,6 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* Needs pipeline wave 4 (C4): a menu in pipeline workspaces, else the plain link. */}
-            {!loc.isNewProject && <NewProjectControl />}
             <Notifications projectId={selectedProject?.id} />
             {headerActions}
           </div>
@@ -258,7 +255,9 @@ const linkClass = (active: boolean) =>
 /** The counts behind `NavItem.badge`, each fetched only for holders of its permission. */
 function useNavBadgeCounts(): Partial<Record<NavBadgeKey, number>> {
   const { hasPermission } = useAuth();
-  const needsTasks = useNeedsTaskCountQuery(hasPermission(NAV_BADGES.needsTasks.permission));
+  const needsTasks = useNeedsTaskCountQuery(
+    hasPermission(NAV_BADGES.needsTasks.permission),
+  );
   return { needsTasks: needsTasks.data?.count };
 }
 
@@ -290,7 +289,13 @@ function NavEntry({
     <li>
       <Link
         to={to}
-        title={collapsed ? (badge ? `${item.label} (${badge})` : item.label) : undefined}
+        title={
+          collapsed
+            ? badge
+              ? `${item.label} (${badge})`
+              : item.label
+            : undefined
+        }
         aria-current={active ? "page" : undefined}
         className={`${linkClass(active)} relative`}
       >
@@ -298,11 +303,19 @@ function NavEntry({
         <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
         {badge > 0 && item.badge && (
           <>
-            <span className="sr-only">, {NAV_BADGES[item.badge].srLabel(badge)}</span>
+            <span className="sr-only">
+              , {NAV_BADGES[item.badge].srLabel(badge)}
+            </span>
             {collapsed ? (
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-white ring-2 ring-brand-navy" aria-hidden="true" />
+              <span
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-white ring-2 ring-brand-navy"
+                aria-hidden="true"
+              />
             ) : (
-              <span className="ml-auto min-w-[1.25rem] rounded-full bg-white px-1.5 py-px text-center text-[10px] font-bold tabular-nums text-brand-navy" aria-hidden="true">
+              <span
+                className="ml-auto min-w-[1.25rem] rounded-full bg-white px-1.5 py-px text-center text-[10px] font-bold tabular-nums text-brand-navy"
+                aria-hidden="true"
+              >
                 {badge > 99 ? "99+" : badge}
               </span>
             )}
@@ -593,7 +606,10 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
               {user?.fullName}
             </div>
             {user?.email && (
-              <div className="text-[11px] text-slate-500 truncate" title={user.email}>
+              <div
+                className="text-[11px] text-slate-500 truncate"
+                title={user.email}
+              >
                 {user.email}
               </div>
             )}

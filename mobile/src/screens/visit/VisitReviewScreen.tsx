@@ -14,11 +14,13 @@ import { acquireFix } from '../../services/locationService';
 import { readHeading } from '../../services/headingService';
 import { geotagFromFix } from '../../utils/headingReadings';
 import { InfoCallout } from '../../components/common';
-import { ChoiceChips, FORM_COLORS, FormHeader, formStyles, IssueGroupsCard, requestFormScreen } from '../../components/form';
+import { ChoiceChips, FORM_COLORS, FormHeader, FormScopeBannerView, formStyles, IssueGroupsCard, requestFormScreen } from '../../components/form';
 import { useDraftEditor } from '../../components/form/useDraftEditor';
 import { checkDraft, formScreens, REVIEW_SCREEN_KEY, suggestedOverallFinding } from '../../utils/visitForm';
 import { attachableEntries, attachEntry, detachEntry, entryDay, type SiteLogRecord } from '../../utils/siteLog';
 import { findingLine, findingsCountText, reviewIssueGroups, siteLogEntryLabel, timeInZone, WAITING_TO_SEND_TEXT } from '../../utils/formUiModel';
+import { visitScopeText } from '../../utils/formScope';
+import { formTabs, tabSubmitGate } from '../../utils/formTabs';
 import type { StoredVisit, StoredVisitDraft } from '../../utils/visitModel';
 import { formatMobileErrorMessage } from '../../utils/errorFormatter';
 import { formatDay } from '../../utils/visitText';
@@ -101,6 +103,7 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
   const check = useMemo(() => (data && draft ? checkDraft(data.form.snapshot, draft, editor.factList) : null), [data, draft, editor.factList]);
   const screens = useMemo(() => (data ? formScreens(data.form.snapshot) : []), [data]);
   const groups = check ? reviewIssueGroups(screens, check) : [];
+  const tabGate = check ? tabSubmitGate(formTabs(screens, check, { visited: new Set(), showAll: true })) : null;
   const readOnly = data?.status !== 'DRAFT';
 
   const attachable = useMemo(
@@ -171,6 +174,7 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
       <StatusBar style="light" />
       {header}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+        <FormScopeBannerView banner={visitScopeText(data.form.snapshot)} />
         {readOnly && (
           <View style={{ marginBottom: 12 }}>
             <InfoCallout variant="info" title="Waiting to send" description={data.lastError ? `${WAITING_TO_SEND_TEXT} Last attempt: ${data.lastError}` : WAITING_TO_SEND_TEXT} />
@@ -286,7 +290,9 @@ export default function VisitReviewScreen({ route, navigation }: RootStackScreen
             <Text style={[formStyles.meta, { marginTop: 8 }]}>
               {check.canSubmit
                 ? 'Works offline: the monitoring report is saved on the phone and sends with its photos when you are online. It cannot be changed after you submit.'
-                : 'Fix the items above to submit.'}
+                : tabGate?.reason
+                  ? `${tabGate.reason}: fix the items above to submit.`
+                  : 'Fix the items above to submit.'}
             </Text>
           </>
         )}

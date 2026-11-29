@@ -65,7 +65,7 @@ function actorLabel(permissionKey: string | null, config: NeedsPipelineConfig): 
 }
 
 /** "Identification: Procurement"; null when nothing waits (closed statuses). */
-export function nextActorOf(p: { stage: NeedsStage; status: NeedsProposalStatus }, config: NeedsPipelineConfig): string | null {
+export function nextActorOf(p: { stage: NeedsStage; status: NeedsProposalStatus; route?: string }, config: NeedsPipelineConfig): string | null {
   if (!NEEDS_OPEN_PROPOSAL_STATUSES.includes(p.status)) return null;
   const stage = stageConfigOf(config, p.stage);
   if (!stage) return null;
@@ -75,7 +75,9 @@ export function nextActorOf(p: { stage: NeedsStage; status: NeedsProposalStatus 
     return `Returned for correction${who ? `: ${who}` : ''}`;
   }
   let who = actorLabel(stage.actorPermissionKey ?? null, config);
-  if (!who && p.stage === 'APPROVAL') who = config.approvalChains.NEEDS_PORTFOLIO[0]?.label ?? 'Approval chain';
+  // An out-of-cycle request waits on its own chain (D-N.14), not on the portfolio's.
+  const chain = p.route === 'OUT_OF_CYCLE' ? config.approvalChains.OUT_OF_CYCLE : config.approvalChains.NEEDS_PORTFOLIO;
+  if (!who && p.stage === 'APPROVAL') who = chain[0]?.label ?? 'Approval chain';
   if (!who && p.stage === 'FUNDING') who = config.fundingGate === 'BEAP_APPROVAL' ? 'SUBEB Physical Planning' : 'Finance & Accounts';
   return who ? `${stage.label}: ${who}` : stage.label;
 }
@@ -137,7 +139,7 @@ function summaryOf(
     // Before finalisation the column holds the chair's placement, not the line (DTO: null before).
     aboveLine: cycle.rankingFinalisedAt && !scoresHidden ? p.aboveLine : null,
     openFlagKinds: [...new Set(p.flags.map((f) => f.kind as ProposalFlagKind))],
-    nextActor: nextActorOf({ stage, status }, config),
+    nextActor: nextActorOf({ stage, status, route: p.route }, config),
     waitingForMe: queue.length > 0,
     projectId: p.project?.id ?? null,
     updatedAt: p.updatedAt.toISOString(),

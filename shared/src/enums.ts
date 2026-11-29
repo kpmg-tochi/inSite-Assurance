@@ -197,7 +197,7 @@ export const SYSTEM_PERMISSIONS_CATALOG: SystemPermissionCatalogItem[] = [
   {
     key: 'project_types:manage',
     name: 'Manage Project Types',
-    description: 'Define the project types (delivery models): workflow template, ownership rules, kick-off and milestones, monitoring plan, closure rules and KPI targets.',
+    description: 'Define the project types (delivery models): workflow template, ownership rules, kick-off and contract milestones, monitoring plan, closure rules and KPI targets.',
     category: 'TENANT_ADMIN',
     surface: 'WEB',
     unlocksViews: ['Settings -> Project types'],
@@ -535,7 +535,7 @@ export const SYSTEM_PERMISSIONS_CATALOG: SystemPermissionCatalogItem[] = [
     description: 'Complete contract milestones and move the anchor dates (contract award, kick-off) they are computed from.',
     category: 'CONTRACT_KICKOFF',
     surface: 'WEB',
-    unlocksViews: ['Kick-off & mobilisation -> Milestones'],
+    unlocksViews: ['Kick-off & mobilisation -> Contract milestones'],
   },
   {
     key: 'milestones:waive',
@@ -543,7 +543,7 @@ export const SYSTEM_PERMISSIONS_CATALOG: SystemPermissionCatalogItem[] = [
     description: 'Waive a contract milestone with a recorded reason.',
     category: 'CONTRACT_KICKOFF',
     surface: 'WEB',
-    unlocksViews: ['Kick-off & mobilisation -> Milestones'],
+    unlocksViews: ['Kick-off & mobilisation -> Contract milestones'],
   },
   {
     key: 'kickoff:manage',

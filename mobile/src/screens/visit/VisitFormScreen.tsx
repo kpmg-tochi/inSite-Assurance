@@ -32,12 +32,14 @@ import { InfoCallout } from '../../components/common';
 import {
   FormBlockedView,
   FormHeader,
+  FormScopeBannerView,
   FormSectionBody,
-  FormSectionNav,
-  FormSectionsSheet,
+  FormTabBar,
+  FormTabFooter,
   formScreenStyles as styles,
   formStyles,
   SiteLogPhotoPicker,
+  TabIssuesCard,
   takeRequestedFormScreen,
 } from '../../components/form';
 import { useDraftEditor } from '../../components/form/useDraftEditor';
@@ -61,11 +63,15 @@ import {
   timeInZone,
   visitDayFor,
 } from '../../utils/formUiModel';
+import { answeredTabKeys, formTabs, tabPositionText, tabSubmitGate, withVisited } from '../../utils/formTabs';
+import { tabSubtitle, visitScopeText } from '../../utils/formScope';
 import type { StoredVisit, StoredVisitDraft } from '../../utils/visitModel';
 import { formatMobileErrorMessage } from '../../utils/errorFormatter';
 
 /**
- * Redesign R5c: the visit form, one section per screen (D-R5.18 – D-R5.20). The draft is saved on
+ * Redesign R5c: the visit form (D-R5.18 – D-R5.20). Since 2026-11-27 one tab per form block, filled in
+ * any order; the review opens only when every tab is complete, and a banner says what the report
+ * covers (the work phase for routine and quarterly M&E reports). The draft is saved on
  * every change and resumes after a restart. Starting needs a check-in on this phone; from then on the
  * draft is bound to the form's hash. A rebuilt form is re-mapped and the dropped answers are listed.
  * A queued, refused or sent report opens read-only.
@@ -90,7 +96,10 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
   const { projects } = useProfile();
   const [phase, setPhase] = useState<Phase>({ kind: 'LOADING' });
   const [screenIndex, setScreenIndex] = useState(0);
-  const [showSections, setShowSections] = useState(false);
+  // Tabs opened (or answered in) and whether the officer tried to go to the review: until then an
+  // unopened tab shows a muted mark, not the warning.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraTarget | null>(null);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
@@ -159,7 +168,10 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
       const screens = formScreens(form.snapshot);
       const requested = takeRequestedFormScreen(v.id);
       const requestedIndex = requested ? screens.findIndex((s) => s.key === requested) : -1;
-      setScreenIndex(requestedIndex >= 0 ? requestedIndex : access.mode === 'EDIT' ? firstScreenWithIssues(screens, check) : 0);
+      const initialIndex = requestedIndex >= 0 ? requestedIndex : access.mode === 'EDIT' ? firstScreenWithIssues(screens, check) : 0;
+      setScreenIndex(initialIndex);
+      setVisited(withVisited(answeredTabKeys(screens, stored.draft.answers), screens[initialIndex]?.key));
+      setShowAll(false);
       setDraft(stored.draft);
       setPhase({
         kind: 'READY',
@@ -207,6 +219,15 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [screenIndex]);
+
+  // The open tab counts as visited (its issues show from now on).
+  const screenKey = screen?.key ?? null;
+  useEffect(() => {
+    setVisited((v) => withVisited(v, screenKey));
+  }, [screenKey]);
+
+  const tabs = useMemo(() => (check ? formTabs(screens, check, { visited, showAll }) : []), [screens, check, visited, showAll]);
+  const gate = useMemo(() => tabSubmitGate(tabs), [tabs]);
 
   // ----- answers -----
   const onValue = (path: string, value: VisitFormAnswerInput['value']) => update((d) => ({ ...d, answers: setAnswerValue(d.answers, path, value) }));
@@ -329,12 +350,13 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
   };
 
   // ----- navigation -----
-  const goTo = (i: number) => {
-    setShowSections(false);
-    setScreenIndex(Math.max(0, Math.min(i, screens.length - 1)));
+  const goTo = (i: number) => setScreenIndex(Math.max(0, Math.min(i, screens.length - 1)));
+  const showIncomplete = () => {
+    setShowAll(true);
+    if (gate.firstIncompleteIndex !== null) goTo(gate.firstIncompleteIndex);
   };
   const toReview = async () => {
-    setShowSections(false);
+    if (!gate.ready) return showIncomplete();
     await saver.flush().catch(() => undefined);
     navigation.navigate('VisitReview', { visitId });
   };
@@ -368,13 +390,12 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
   const header = (
     <FormHeader
       title={`${kindLabel}${data ? ` · ${formatProjectCode(data.visit.visit.projectCode)}` : ''}`}
-      subtitle={data && screen ? `Section ${screenIndex + 1} of ${screens.length} · ${screen.title}` : null}
+      subtitle={data && screen ? `${tabPositionText(screenIndex, screens.length)} · ${screen.title}` : null}
       backLabel="‹ Back"
       backA11yLabel="Back to the monitoring visit"
       onBack={() => void back()}
       topInset={insets.top}
       progress={progress}
-      onShowSections={() => setShowSections(true)}
     />
   );
 
@@ -401,12 +422,16 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
 
   const block = data.form.snapshot.blocks[screen.index];
   const sectionIssues = check.byScreen.get(screen.key);
+  const tab = tabs[screen.index];
 
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
       {header}
+      <FormTabBar tabs={tabs} selectedIndex={screen.index} onSelect={goTo} />
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+        <FormScopeBannerView banner={visitScopeText(data.form.snapshot)} />
+
         {data.readOnly && (
           <View style={{ marginBottom: 12 }}>
             <InfoCallout variant={data.readOnly.status === 'REFUSED' ? 'warning' : 'info'} title={data.readOnly.title} description={data.readOnly.message} />
@@ -442,8 +467,11 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
           </View>
         )}
 
+        {!readOnly && tab?.mark === 'INCOMPLETE' ? <TabIssuesCard issues={tab.issues} /> : null}
+
         <FormSectionBody
           screen={screen}
+          subtitle={tabSubtitle(screen, data.form.snapshot)}
           block={block}
           answers={draft.answers}
           issues={sectionIssues}
@@ -464,20 +492,8 @@ export default function VisitFormScreen({ route, navigation }: RootStackScreenPr
         {editor.saveError ? <Text style={formStyles.error}>Not saved: {editor.saveError}</Text> : null}
         {error ? <Text style={formStyles.error}>{error}</Text> : null}
 
-        <FormSectionNav screenIndex={screenIndex} count={screens.length} readOnly={readOnly} onGo={goTo} onReview={() => void toReview()} />
+        <FormTabFooter gate={gate} readOnly={readOnly} onReview={() => void toReview()} onShowIncomplete={showIncomplete} />
       </ScrollView>
-
-      <FormSectionsSheet
-        visible={showSections}
-        screens={screens}
-        check={check}
-        screenIndex={screenIndex}
-        readOnly={readOnly}
-        bottomInset={insets.bottom}
-        onGo={goTo}
-        onReview={() => void toReview()}
-        onClose={() => setShowSections(false)}
-      />
 
       <SiteEvidenceCameraModal visible={Boolean(camera)} title={camera?.title ?? 'Monitoring visit photo'} onSubmit={(b) => void onPhotos(b)} onClose={() => setCamera(null)} />
       <SiteLogPhotoPicker

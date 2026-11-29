@@ -230,7 +230,7 @@ function ChecklistList({
               />
             )}
             {item.kind === "CONTRACT_MILESTONE" && (
-              <input className={inputCls} value={item.milestoneKey ?? ""} placeholder="Milestone key, e.g. post-closure-evaluation" onChange={(e) => setItem(i, { milestoneKey: e.target.value.trim() || null })} />
+              <input className={inputCls} value={item.milestoneKey ?? ""} placeholder="Contract milestone key, e.g. post-closure-evaluation" onChange={(e) => setItem(i, { milestoneKey: e.target.value.trim() || null })} />
             )}
             {item.kind === "CONTRACTOR_RATINGS" && (
               <CustomSelect

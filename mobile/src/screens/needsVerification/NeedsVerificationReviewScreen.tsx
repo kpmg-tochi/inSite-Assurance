@@ -14,15 +14,17 @@ import {
   verificationCaptureFacts,
 } from '../../storage/needsVerificationStore';
 import { InfoCallout } from '../../components/common';
-import { FormHeader, formScreenStyles as styles, formStyles, IssueGroupsCard, requestFormScreen } from '../../components/form';
+import { FormHeader, FormScopeBannerView, formScreenStyles as styles, formStyles, IssueGroupsCard, requestFormScreen } from '../../components/form';
 import { useFormDraftEditor, type DraftCaptureSource } from '../../components/form/useDraftEditor';
 import { formScreens } from '../../utils/visitForm';
 import { reviewIssueGroups } from '../../utils/formUiModel';
+import { formTabs, tabSubmitGate } from '../../utils/formTabs';
 import {
   checkVerificationDraft,
   locatedSitesText,
   VERIFICATION_WAITING_TEXT,
   verificationLabel,
+  verificationScopeBanner,
   verificationSnapshot,
   type CachedNeedsVerificationForm,
   type NeedsVerificationDraft,
@@ -80,6 +82,7 @@ export default function NeedsVerificationReviewScreen({ route, navigation }: Roo
   const check = useMemo(() => (data && draft ? checkVerificationDraft(data.form.form, draft, editor.factList) : null), [data, draft, editor.factList]);
   const screens = useMemo(() => (data ? formScreens(verificationSnapshot(data.form.form)) : []), [data]);
   const groups = check ? reviewIssueGroups(screens, check) : [];
+  const tabGate = check ? tabSubmitGate(formTabs(screens, check, { visited: new Set(), showAll: true })) : null;
   const readOnly = data?.status !== 'DRAFT';
   const differing = useMemo(() => {
     if (!data || !draft) return [];
@@ -136,6 +139,7 @@ export default function NeedsVerificationReviewScreen({ route, navigation }: Roo
       <StatusBar style="light" />
       {header}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+        <FormScopeBannerView banner={verificationScopeBanner(data.form.form)} />
         {readOnly && (
           <View style={{ marginBottom: 12 }}>
             <InfoCallout variant="info" title="Waiting to send" description={data.lastError ? `${VERIFICATION_WAITING_TEXT} Last attempt: ${data.lastError}` : VERIFICATION_WAITING_TEXT} />
@@ -198,7 +202,9 @@ export default function NeedsVerificationReviewScreen({ route, navigation }: Roo
             <Text style={[formStyles.meta, { marginTop: 8 }]}>
               {check.canSubmit
                 ? 'Works offline: the site verification is saved on the phone and sends with its photos when you are online. It cannot be changed after you submit.'
-                : 'Fix the items above to submit.'}
+                : tabGate?.reason
+                  ? `${tabGate.reason}: fix the items above to submit.`
+                  : 'Fix the items above to submit.'}
             </Text>
           </>
         )}

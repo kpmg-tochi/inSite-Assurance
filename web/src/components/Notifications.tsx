@@ -249,7 +249,7 @@ export default function Notifications({ projectId }: NotificationsProps) {
                     : "No notifications present for this project."}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Monitoring reports to review, findings, milestones and payment exceptions appear here.
+                  Monitoring reports to review, findings, contract milestones and payment exceptions appear here.
                 </p>
               </div>
             ) : (

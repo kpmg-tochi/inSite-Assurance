@@ -44,6 +44,7 @@ import {
   LIVE_VERIFICATION_STATUSES,
   VERIFICATION_INCLUDE,
   VERIFICATION_NOT_FOUND,
+  distanceText,
   formOf,
   isOpenForOfficer,
   lockVerificationRow,
@@ -583,7 +584,7 @@ export async function reviewVerification(user: WebJwtPayload, verificationId: st
       });
       await tx.needsVerification.update({ where: { id: row.id }, data: { status: 'ACCEPTED' } });
       if (corrections.length) {
-        const words = corrections.map((c) => `site ${c.siteNumber} (${c.schoolName}) ${c.distanceMeters !== null ? `moved ${c.distanceMeters} m` : 'located'}`);
+        const words = corrections.map((c) => `site ${c.siteNumber} (${c.schoolName}) ${c.distanceMeters !== null ? `moved ${distanceText(c.distanceMeters)}` : 'located'}`);
         await recordAuditEvent(tx, {
           tenantId: user.tenantId,
           projectId: null,

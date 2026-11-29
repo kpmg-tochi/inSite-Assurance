@@ -89,7 +89,7 @@ function deadlineItem(projectId: string, deadline: OverviewDeadline | null, over
   const link = visitLink
     ? { to: visitLink, label: "Open monitoring visit" }
     : overdueMilestones !== null
-      ? { to: `/app/projects/${projectId}/kickoff?tab=milestones`, label: "Milestones" }
+      ? { to: `/app/projects/${projectId}/kickoff?tab=milestones`, label: "Contract milestones" }
       : null;
   if (!deadline) return <Item key="deadline" title="Next deadline" headline="No open deadlines" lines={[overdueLine]} link={link} />;
   return (
@@ -101,7 +101,7 @@ function deadlineItem(projectId: string, deadline: OverviewDeadline | null, over
         deadline.overdue ? (
           <StatusText key="d" tone="bad" label={`Overdue since ${fmtDay(deadline.dueDate)}`} />
         ) : (
-          `${deadline.kind === "MILESTONE" ? "Milestone due" : "Monitoring report due"} ${fmtDay(deadline.dueDate)}`
+          `${deadline.kind === "MILESTONE" ? "Contract milestone due" : "Monitoring report due"} ${fmtDay(deadline.dueDate)}`
         ),
         overdueLine,
       ]}

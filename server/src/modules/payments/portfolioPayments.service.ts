@@ -14,6 +14,7 @@ import {
   PAYMENT_KIND_LABELS,
   PaymentException,
   PaymentExceptionEnum,
+  PaymentKindEnum,
   PortfolioPaymentRowDto,
   PortfolioPaymentsListDto,
   PortfolioPaymentsQuery,
@@ -52,6 +53,12 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 /** The register filters that `deliveryModelFilterWhere` (projects module) applies. */
 const REGISTER_KEYS = ['projectTypeId', 'regionId', 'owningOrganizationId', 'lga', 'contractorOrganizationId', 'interventionYear', 'fundingSource'] as const;
 
+/** Splits a comma-separated query param into unique non-empty values. */
+function splitCsv(value: string | undefined): string[] {
+  if (!value) return [];
+  return [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))];
+}
+
 /** Visible ACTIVE and ARCHIVED projects matching the project filters (not the period). */
 export function portfolioProjectWhere(webUser: WebJwtPayload, q: PortfolioPaymentsQuery): Prisma.ProjectWhereInput {
   const register: ProjectListFilters = {};
@@ -63,9 +70,19 @@ export function portfolioProjectWhere(webUser: WebJwtPayload, q: PortfolioPaymen
   // C1/C4 codes (applied here so the payments screen does not depend on the register's version).
   if (q.zone) and.push({ stateCode: { in: statesOfZone(q.zone).map((s) => s.code) } });
   if (q.stateCode) and.push({ stateCode: q.stateCode });
+  const stateCodes = splitCsv(q.stateCodes);
+  if (stateCodes.length > 0) and.push({ stateCode: { in: stateCodes } });
   // G.2: an LGA matches projects with a site there (C2), or whose own LGA it is (projects without sites).
   if (q.lgaCode) and.push({ OR: [{ lgaCode: q.lgaCode }, { sites: { some: { lgaCode: q.lgaCode } } }] });
+  const lgaCodes = splitCsv(q.lgaCodes);
+  if (lgaCodes.length > 0) and.push({ OR: [{ lgaCode: { in: lgaCodes } }, { sites: { some: { lgaCode: { in: lgaCodes } } } }] });
+  const projectTypeIds = splitCsv(q.projectTypeIds);
+  if (projectTypeIds.length > 0) and.push({ projectTypeId: { in: projectTypeIds } });
   if (q.fundingSourceCode) and.push({ fundingSourceCode: q.fundingSourceCode });
+  const fundingSourceCodes = splitCsv(q.fundingSourceCodes);
+  if (fundingSourceCodes.length > 0) and.push({ fundingSourceCode: { in: fundingSourceCodes } });
+  const contractorIds = splitCsv(q.contractorOrganizationIds);
+  if (contractorIds.length > 0) and.push({ contractors: { some: { organizationId: { in: contractorIds } } } });
   if (q.projectId) and.push({ id: q.projectId });
   return { AND: and };
 }
@@ -76,6 +93,11 @@ function paymentWhere(projectWhere: Prisma.ProjectWhereInput, q: PortfolioPaymen
   const and: Prisma.ProjectPaymentWhereInput[] = [{ project: projectWhere }];
   if (q.from || q.to) and.push({ paidOn: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } });
   if (q.kind) and.push({ kind: q.kind });
+  const kinds = splitCsv(q.kinds)
+    .map((k) => PaymentKindEnum.safeParse(k))
+    .filter((r) => r.success)
+    .map((r) => r.data);
+  if (kinds.length > 0) and.push({ kind: { in: kinds } });
   if (!includeVoided) and.push({ voidedAt: null });
   if (q.exceptionsOnly === 'true') and.push(HAS_EXCEPTIONS);
   const t = q.search?.trim();
@@ -325,27 +347,44 @@ function fileNamePeriod(from: string | null, to: string | null): string {
 /** The filters in use, in words, for the sheets' hint line. */
 async function filterText(webUser: WebJwtPayload, q: PortfolioPaymentsQuery): Promise<string[]> {
   const tenantId = webUser.tenantId;
-  const [type, region, owner, contractor, project] = await Promise.all([
+  const projectTypeIds = splitCsv(q.projectTypeIds);
+  const contractorIds = splitCsv(q.contractorOrganizationIds);
+  const [type, types, region, owner, contractor, contractors, project] = await Promise.all([
     q.projectTypeId ? prisma.projectType.findFirst({ where: { id: q.projectTypeId, tenantId }, select: { name: true } }) : null,
+    projectTypeIds.length > 0 ? prisma.projectType.findMany({ where: { id: { in: projectTypeIds }, tenantId }, select: { name: true } }) : [],
     q.regionId ? prisma.region.findFirst({ where: { id: q.regionId, tenantId }, select: { name: true } }) : null,
     q.owningOrganizationId ? prisma.organization.findFirst({ where: { id: q.owningOrganizationId, tenantId }, select: { name: true } }) : null,
     q.contractorOrganizationId ? prisma.organization.findFirst({ where: { id: q.contractorOrganizationId, tenantId }, select: { name: true } }) : null,
+    contractorIds.length > 0 ? prisma.organization.findMany({ where: { id: { in: contractorIds }, tenantId }, select: { name: true } }) : [],
     q.projectId ? prisma.project.findFirst({ where: { id: q.projectId, tenantId }, select: { codePrefix: true } }) : null,
   ]);
+  const stateCodes = splitCsv(q.stateCodes);
+  const lgaCodes = splitCsv(q.lgaCodes);
+  const fundingSourceCodes = splitCsv(q.fundingSourceCodes);
+  const kinds = splitCsv(q.kinds)
+    .map((k) => PaymentKindEnum.safeParse(k))
+    .filter((r) => r.success)
+    .map((r) => r.data);
   return [
     q.zone && `Zone: ${zoneName(q.zone) ?? q.zone}`,
     q.stateCode && `State: ${stateByCode(q.stateCode)?.name ?? q.stateCode}`,
+    stateCodes.length > 0 && `States: ${stateCodes.map((c) => stateByCode(c)?.name ?? c).join(', ')}`,
     q.lgaCode && `LGA: ${lgaByCode(q.lgaCode)?.name ?? q.lgaCode}`,
+    lgaCodes.length > 0 && `LGAs: ${lgaCodes.map((c) => lgaByCode(c)?.name ?? c).join(', ')}`,
     q.lga && `LGA: ${q.lga}`,
     region && `Zone: ${region.name}`,
     type && `Delivery model: ${type.name}`,
+    types.length > 0 && `Delivery models: ${types.map((t) => t.name).join(', ')}`,
     q.interventionYear && `Intervention year: ${q.interventionYear}`,
     q.fundingSourceCode && `Funding source: ${fundingSourceLabel(q.fundingSourceCode) ?? q.fundingSourceCode}`,
+    fundingSourceCodes.length > 0 && `Funding sources: ${fundingSourceCodes.map((c) => fundingSourceLabel(c) ?? c).join(', ')}`,
     q.fundingSource && `Funding source: ${q.fundingSource}`,
     contractor && `Contractor: ${contractor.name}`,
+    contractors.length > 0 && `Contractors: ${contractors.map((c) => c.name).join(', ')}`,
     owner && `Owner: ${owner.name}`,
     project && `Project: ${formatProjectCode(project.codePrefix)}`,
     q.kind && `Type: ${PAYMENT_KIND_LABELS[q.kind]}`,
+    kinds.length > 0 && `Types: ${kinds.map((k) => PAYMENT_KIND_LABELS[k]).join(', ')}`,
     q.exceptionsOnly === 'true' && 'Exceptions only',
     q.includeVoided === 'true' && 'Voided payments listed (not counted)',
     q.search?.trim() && `Search: "${q.search.trim()}"`,

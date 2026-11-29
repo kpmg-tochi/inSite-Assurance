@@ -155,6 +155,9 @@ export function serializeSubmission(s: SubmissionRow, form: NeedsVerificationFor
 
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ''));
 
+/** "120 m", "1.4 km", "523 km" (as the web's `formatDistance`). */
+export const distanceText = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`);
+
 /** The site verification's evidence list holds at most this many documents (`SiteVerificationSchema`). */
 const MAX_DRAFT_EVIDENCE = 50;
 
@@ -181,7 +184,7 @@ export function differenceSummary(form: NeedsVerificationForm, dto: NeedsVerific
     parts.push(`Site ${r.siteNumber}, ${r.facilityName} ${r.unitId}: ${bits.join('; ')}.`);
   }
   for (const c of dto.siteCorrections ?? []) {
-    parts.push(`Site ${c.siteNumber} location corrected${c.distanceMeters !== null ? ` (moved ${c.distanceMeters} m)` : ' (no location was recorded)'}.`);
+    parts.push(`Site ${c.siteNumber} location corrected${c.distanceMeters !== null ? ` (moved ${distanceText(c.distanceMeters)})` : ' (no location was recorded)'}.`);
   }
   if (parts.length === 1) parts.push('Everything matches the needs assessment.');
   if (dto.notes) parts.push(`Officer's notes: ${dto.notes}`);

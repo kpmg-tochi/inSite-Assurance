@@ -46,7 +46,7 @@ export const useChangeProjectPhaseMutation = (projectId: string) => {
       invalidateCloseout(queryClient, projectId);
       toast.success(`Project moved to ${CONSTRUCTION_PHASE_LABELS[phase.phase]}.`);
     },
-    onError: (err) => toast.error(errorMessage(err, 'Could not change the project phase.')),
+    onError: (err) => toast.error(errorMessage(err, 'Could not change the project stage.')),
   });
 };
 

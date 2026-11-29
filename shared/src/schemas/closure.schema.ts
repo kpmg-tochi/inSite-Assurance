@@ -143,7 +143,7 @@ export const ClosureChecklistItemTemplateSchema = z
     };
     if (v.kind === 'DOCUMENT_TYPE') need('documentTypeCode', 'Choose the document type');
     if (v.kind === 'INSPECTION_VISIT_TYPE') need('inspectionVisitType', 'Choose the monitoring visit kind');
-    if (v.kind === 'CONTRACT_MILESTONE') need('milestoneKey', 'Enter the milestone key');
+    if (v.kind === 'CONTRACT_MILESTONE') need('milestoneKey', 'Enter the contract milestone key');
   });
 export type ClosureChecklistItemTemplate = z.infer<typeof ClosureChecklistItemTemplateSchema>;
 export type ClosureChecklistItemTemplateInput = z.input<typeof ClosureChecklistItemTemplateSchema>;
@@ -407,7 +407,7 @@ export const RatingCriterionSchema = z.object({
 export type RatingCriterion = z.infer<typeof RatingCriterionSchema>;
 
 export const DEFAULT_RATING_CRITERIA: RatingCriterion[] = [
-  { key: 'time', label: 'Time', description: 'Kept to the programme and the agreed milestones.' },
+  { key: 'time', label: 'Time', description: 'Kept to the programme of works and the contract milestones.' },
   { key: 'quality', label: 'Quality', description: 'Workmanship and materials met the specification.' },
   { key: 'health_safety', label: 'Health & safety', description: 'Safe site, no avoidable incidents.' },
   { key: 'responsiveness', label: 'Responsiveness', description: 'Answered queries, findings and defects promptly.' },

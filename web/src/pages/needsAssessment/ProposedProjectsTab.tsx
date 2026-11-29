@@ -1,10 +1,25 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Download, FileUp } from "lucide-react";
-import { NeedsProposalStatusEnum, type NeedsCycleDto, type NeedsProposalStatus, type NeedsProposalSummaryDto, type NeedsStage } from "@insite/shared";
+import {
+  NeedsProposalStatusEnum,
+  type NeedsCycleDto,
+  type NeedsProposalStatus,
+  type NeedsProposalSummaryDto,
+  type NeedsStage,
+} from "@insite/shared";
 import { StandardTable, type TableColumnDef } from "../../components/table";
 import { CustomSelect } from "../../components/common/CustomSelect";
-import { primaryButton, secondaryButton } from "../../components/contracts/contractUi";
-import { FlagChips, ProposalStatusTag, locationText, money, stageLabel } from "../../components/needs/needsUi";
+import {
+  primaryButton,
+  secondaryButton,
+} from "../../components/contracts/contractUi";
+import {
+  FlagChips,
+  ProposalStatusTag,
+  locationText,
+  money,
+  stageLabel,
+} from "../../components/needs/needsUi";
 import { ProposalBatchBar } from "../../components/needs/decisions/ProposalBatchBar";
 import { useNeedsProposalsQuery } from "../../queries/needs/useNeedsQueries";
 import { useNeedsTasksQuery } from "../../queries/needs/useDecisionQueries";
@@ -33,7 +48,15 @@ const ALL = "";
  * is on by default when the user has tasks on proposed projects of this cycle. Rows can be selected
  * (tick boxes) for the batch action bar; a row opens the proposal page.
  */
-export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: NeedsCycleDto; canUpload: boolean; onUpload: () => void }) {
+export function ProposedProjectsTab({
+  cycle,
+  canUpload,
+  onUpload,
+}: {
+  cycle: NeedsCycleDto;
+  canUpload: boolean;
+  onUpload: () => void;
+}) {
   const navigate = useGuardedNavigate();
   const template = useDownloadCycleTemplateMutation();
   const [stage, setStage] = useState<NeedsStage | "">("");
@@ -70,14 +93,26 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
   const rows = useMemo(() => query.data ?? [], [query.data]);
   const anyFilter = Boolean(stage || status || q || waitingForMe);
   // The selection follows the rows on screen (a filter that hides a row drops it from the batch).
-  const selected = useMemo(() => rows.filter((r) => selectedIds.has(r.id)), [rows, selectedIds]);
+  const selected = useMemo(
+    () => rows.filter((r) => selectedIds.has(r.id)),
+    [rows, selectedIds],
+  );
   const allSelected = rows.length > 0 && selected.length === rows.length;
 
   const stageOptions = useMemo(
-    () => [{ value: ALL, label: "Every stage" }, ...cycle.config.stages.map((s) => ({ value: s.stage, label: s.label }))],
-    [cycle.config.stages]
+    () => [
+      { value: ALL, label: "Every stage" },
+      ...cycle.config.stages.map((s) => ({ value: s.stage, label: s.label })),
+    ],
+    [cycle.config.stages],
   );
-  const statusOptions = [{ value: ALL, label: "Any status" }, ...NeedsProposalStatusEnum.options.map((s) => ({ value: s, label: STATUS_FILTER_LABELS[s] }))];
+  const statusOptions = [
+    { value: ALL, label: "Any status" },
+    ...NeedsProposalStatusEnum.options.map((s) => ({
+      value: s,
+      label: STATUS_FILTER_LABELS[s],
+    })),
+  ];
 
   const clear = () => {
     setStage("");
@@ -94,7 +129,8 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
       else next.delete(id);
       return next;
     });
-  const toggleAll = (on: boolean) => setSelectedIds(on ? new Set(rows.map((r) => r.id)) : new Set());
+  const toggleAll = (on: boolean) =>
+    setSelectedIds(on ? new Set(rows.map((r) => r.id)) : new Set());
 
   const columns: TableColumnDef<NeedsProposalSummaryDto>[] = [
     {
@@ -102,7 +138,11 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
       header: (
         <input
           type="checkbox"
-          aria-label={allSelected ? "Clear the selection" : `Select all ${rows.length} proposed projects`}
+          aria-label={
+            allSelected
+              ? "Clear the selection"
+              : `Select all ${rows.length} proposed projects`
+          }
           checked={allSelected}
           ref={(el) => {
             if (el) el.indeterminate = selected.length > 0 && !allSelected;
@@ -122,12 +162,23 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
         />
       ),
     },
-    { id: "ref", header: "Reference", cell: (p) => <span className="whitespace-nowrap font-semibold text-slate-900">{p.reference}</span> },
+    {
+      id: "ref",
+      header: "Reference",
+      cell: (p) => (
+        <span className="whitespace-nowrap font-semibold text-slate-900">
+          {p.reference}
+        </span>
+      ),
+    },
     {
       id: "title",
       header: "Proposed project",
       cell: (p) => (
-        <span className="block max-w-[18rem] truncate font-medium text-slate-900" title={p.title}>
+        <span
+          className="block max-w-[18rem] truncate font-medium text-slate-900"
+          title={p.title}
+        >
           {p.title}
         </span>
       ),
@@ -136,17 +187,30 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
       id: "where",
       header: "State / LGA",
       cell: (p) => (
-        <span className="block max-w-[12rem] truncate text-slate-700" title={locationText(p.stateCode, p.lgaCodes)}>
+        <span
+          className="block max-w-[12rem] truncate text-slate-700"
+          title={locationText(p.stateCode, p.lgaCodes)}
+        >
           {locationText(p.stateCode, p.lgaCodes)}
         </span>
       ),
     },
-    { id: "sites", header: "Sites", align: "right", cell: (p) => <span className="tabular-nums text-slate-800">{p.siteCount}</span> },
+    {
+      id: "sites",
+      header: "Sites",
+      align: "right",
+      cell: (p) => (
+        <span className="tabular-nums text-slate-800">{p.siteCount}</span>
+      ),
+    },
     {
       id: "facilities",
       header: "Facilities",
       cell: (p) => (
-        <span className="block max-w-[14rem] truncate text-slate-700" title={p.facilitiesSummary}>
+        <span
+          className="block max-w-[14rem] truncate text-slate-700"
+          title={p.facilitiesSummary}
+        >
           {p.facilitiesSummary || "–"}
         </span>
       ),
@@ -155,24 +219,53 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
       id: "cost",
       header: "Cost",
       align: "right",
-      tooltip: "The costed amount once costing is signed off, else the preliminary cost from the needs assessment.",
+      tooltip:
+        "The costed amount once costing is signed off, else the preliminary cost from the needs assessment.",
       cell: (p) => (
         <span className="whitespace-nowrap tabular-nums text-slate-900">
           {money(p.costedAmountNgn ?? p.preliminaryCostNgn)}
-          <span className="block text-[10px] text-slate-500">{p.costedAmountNgn !== null ? "Costed" : p.preliminaryCostNgn !== null ? "Preliminary" : ""}</span>
+          <span className="block text-[10px] text-slate-500">
+            {p.costedAmountNgn !== null
+              ? "Costed"
+              : p.preliminaryCostNgn !== null
+                ? "Preliminary"
+                : ""}
+          </span>
         </span>
       ),
     },
-    { id: "stage", header: "Stage", cell: (p) => <span className="whitespace-nowrap text-slate-800">{stageLabel(cycle, p.stage)}</span> },
-    { id: "status", header: "Status", cell: (p) => <ProposalStatusTag status={p.status} label={p.statusLabel} /> },
-    { id: "flags", header: "Flags", cell: (p) => <FlagChips kinds={p.openFlagKinds} /> },
+    {
+      id: "stage",
+      header: "Stage",
+      cell: (p) => (
+        <span className="whitespace-nowrap text-slate-800">
+          {stageLabel(cycle, p.stage)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (p) => (
+        <ProposalStatusTag status={p.status} label={p.statusLabel} />
+      ),
+    },
+    {
+      id: "flags",
+      header: "Flags",
+      cell: (p) => <FlagChips kinds={p.openFlagKinds} />,
+    },
     {
       id: "next",
       header: "Next",
       cell: (p) => (
         <span className="whitespace-nowrap text-slate-700">
           {p.nextActor ?? "–"}
-          {p.waitingForMe && <span className="block text-[10px] font-semibold text-brand-primary">Waiting for you</span>}
+          {p.waitingForMe && (
+            <span className="block text-[10px] font-semibold text-brand-primary">
+              Waiting for you
+            </span>
+          )}
         </span>
       ),
     },
@@ -180,7 +273,11 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
 
   return (
     <div className="space-y-2">
-      <ProposalBatchBar cycle={cycle} selected={selected} onClear={() => setSelectedIds(new Set())} />
+      <ProposalBatchBar
+        cycle={cycle}
+        selected={selected}
+        onClear={() => setSelectedIds(new Set())}
+      />
       <StandardTable<NeedsProposalSummaryDto>
         title="Proposed projects"
         subtitle={
@@ -190,37 +287,70 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
         }
         headerActions={
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={secondaryButton} disabled={template.isPending} onClick={() => template.mutate(cycle.id)}>
-              <Download className="h-3.5 w-3.5" aria-hidden="true" /> {template.isPending ? "Preparing…" : "Download template"}
+            <button
+              type="button"
+              className={`${secondaryButton} bg-white`}
+              disabled={template.isPending}
+              onClick={() => template.mutate(cycle.id)}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />{" "}
+              {template.isPending ? "Preparing…" : "Download template"}
             </button>
             {canUpload && (
-              <button type="button" className={primaryButton} onClick={onUpload}>
-                <FileUp className="h-3.5 w-3.5" aria-hidden="true" /> Upload needs assessments
+              <button
+                type="button"
+                className={primaryButton}
+                onClick={onUpload}
+              >
+                <FileUp className="h-3.5 w-3.5" aria-hidden="true" /> Upload
+                needs assessments
               </button>
             )}
           </div>
         }
-        search={{ value: search, onChange: setSearch, placeholder: "Search reference, title or school" }}
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: "Search reference, title or school",
+        }}
         filters={
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-48">
-              <CustomSelect ariaLabel="Stage" value={stage} onChange={(v) => setStage(v as NeedsStage | "")} options={stageOptions} size="sm" />
+              <CustomSelect
+                ariaLabel="Stage"
+                value={stage}
+                onChange={(v) => setStage(v as NeedsStage | "")}
+                options={stageOptions}
+                size="sm"
+              />
             </div>
             <div className="w-44">
-              <CustomSelect ariaLabel="Status" value={status} onChange={(v) => setStatus(v as NeedsProposalStatus | "")} options={statusOptions} size="sm" />
+              <CustomSelect
+                ariaLabel="Status"
+                value={status}
+                onChange={(v) => setStatus(v as NeedsProposalStatus | "")}
+                options={statusOptions}
+                size="sm"
+              />
             </div>
             <button
               type="button"
               aria-pressed={waitingForMe}
               onClick={() => setWaitingChoice(!waitingForMe)}
               className={`rounded-full border px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
-                waitingForMe ? "border-brand-primary bg-brand-primary text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                waitingForMe
+                  ? "border-brand-primary bg-brand-primary text-white"
+                  : "border-slate-300 text-slate-700 hover:bg-slate-50"
               }`}
             >
               Waiting for me
             </button>
             {anyFilter && (
-              <button type="button" onClick={clear} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-primary hover:underline">
+              <button
+                type="button"
+                onClick={clear}
+                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-primary hover:underline"
+              >
                 Clear filters
               </button>
             )}
@@ -231,15 +361,26 @@ export function ProposedProjectsTab({ cycle, canUpload, onUpload }: { cycle: Nee
         loading={query.isLoading || !tasksSettled}
         keyExtractor={(p) => p.id}
         onRowClick={(p) => navigate(`/app/needs-assessment/proposals/${p.id}`)}
-        rowClassName={(p) => (selectedIds.has(p.id) ? "bg-brand-primary/[0.05]" : "")}
+        rowClassName={(p) =>
+          selectedIds.has(p.id) ? "bg-brand-primary/[0.05]" : ""
+        }
         minWidth="min-w-[1220px]"
         emptyState={
           anyFilter
             ? {
-                title: waitingForMe && !stage && !status && !q ? "Nothing is waiting for you" : "No proposed project matches these filters",
+                title:
+                  waitingForMe && !stage && !status && !q
+                    ? "Nothing is waiting for you"
+                    : "No proposed project matches these filters",
                 action: (
-                  <button type="button" onClick={clear} className="text-xs font-semibold text-brand-primary hover:underline">
-                    {waitingForMe && !stage && !status && !q ? "Show every proposed project" : "Clear filters"}
+                  <button
+                    type="button"
+                    onClick={clear}
+                    className="text-xs font-semibold text-brand-primary hover:underline"
+                  >
+                    {waitingForMe && !stage && !status && !q
+                      ? "Show every proposed project"
+                      : "Clear filters"}
                   </button>
                 ),
               }

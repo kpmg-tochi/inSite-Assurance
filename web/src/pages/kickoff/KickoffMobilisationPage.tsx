@@ -9,7 +9,7 @@ type KickoffPageTab = "kickoff" | "milestones" | "mobilisation";
 
 const TABS: readonly TabItem<KickoffPageTab>[] = [
   { id: "kickoff", label: "Kick-off" },
-  { id: "milestones", label: "Milestones" },
+  { id: "milestones", label: "Contract milestones" },
   { id: "mobilisation", label: "Mobilisation" },
 ];
 const TAB_IDS = TABS.map((t) => t.id);

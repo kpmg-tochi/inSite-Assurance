@@ -426,6 +426,9 @@ describe('N8 review and validation record', () => {
     assert.equal(draft.verificationId, ids.v1);
     assert.deepEqual([...draft.evidenceDocumentIds].sort(), docs.map((d) => d.id).sort());
     assert.match(draft.notes ?? '', /Site 1 location corrected \(moved 120 m\)/);
+    // A long move (a phone far from the school) reads in km, as the review drawer shows it.
+    const { distanceText } = await import('../modules/needs/verifications/needsVerificationSupport');
+    assert.deepEqual([distanceText(120.4), distanceText(1449), distanceText(522680)], ['120 m', '1.4 km', '523 km']);
     assert.equal(draft.officerName, (await prisma.user.findUniqueOrThrow({ where: { email: ME } })).fullName);
 
     const corrected = await prisma.auditLog.findFirstOrThrow({ where: { tenantId, action: 'NEEDS_SITE_COORDINATES_CORRECTED' } });

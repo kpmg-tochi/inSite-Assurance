@@ -40,13 +40,13 @@ function CaseDetail({ projectId, c }: { projectId: string; c: ContractorDefaultC
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip label={status.label} cls={status.cls} />
         <span className="text-[11px] text-slate-500">
-          {c.trigger === "MILESTONE_OVERDUE" ? "Opened automatically: milestone overdue" : `Raised by ${c.openedByName ?? "someone"}`} ·{" "}
+          {c.trigger === "MILESTONE_OVERDUE" ? "Opened automatically: contract milestone overdue" : `Raised by ${c.openedByName ?? "someone"}`} ·{" "}
           {formatDateTimeShort(c.openedAt)}
         </span>
       </div>
       {c.milestoneLabel && (
         <p className="text-xs text-slate-700">
-          Milestone: <span className="font-semibold">{c.milestoneLabel}</span>
+          Contract milestone: <span className="font-semibold">{c.milestoneLabel}</span>
         </p>
       )}
       <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-800 whitespace-pre-wrap">{c.summary}</p>

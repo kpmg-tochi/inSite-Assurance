@@ -5,6 +5,7 @@ import { usePortfolioOverviewQuery, useProjectRegisterOptionsQuery } from "../..
 import { useAuth } from "../../lib/auth-context";
 import { formatCompactNaira } from "../../lib/formatters";
 import { DeliveryModelFilters } from "../../components/projects/DeliveryModelFilters";
+import { PeriodFilter, browserToday, usePeriodUrlState } from "../../components/common/PeriodFilter";
 import { Tabs, TabPanel, useUrlTab } from "../../components/common/Tabs";
 import Loader from "../../components/Loader";
 import { ProgrammeKpisPage } from "../kpis/ProgrammeKpisPage";
@@ -12,7 +13,7 @@ import { VisitPlannerPage } from "../visits/VisitPlannerPage";
 import { StatStrip, type Stat } from "./StatStrip";
 import { PortfolioMap } from "./PortfolioMap";
 import { PortfolioProjectsTable, type ProjectTableFilter } from "./PortfolioProjectsTable";
-import { PortfolioPaymentsTab } from "./PortfolioPaymentsTab";
+import { DEFAULT_PAYMENTS_PERIOD, PortfolioPaymentsTab } from "./PortfolioPaymentsTab";
 import { PipelineTab } from "../../components/needs/integration/PipelineTab";
 
 type HomeTab = "overview" | "kpis" | "visits" | "payments" | "pipeline";
@@ -43,15 +44,40 @@ export function WorkspaceHomePage({ variant, onOpenProject }: { variant: "portfo
   );
   const [active, setActive] = useUrlTab<HomeTab>(tabs.map((t) => t.id));
   const tab = active ?? "overview";
+  const [paymentsPeriod, setPaymentsPeriod] = usePeriodUrlState(DEFAULT_PAYMENTS_PERIOD);
+  const [paymentsCalendar, setPaymentsCalendar] = useState({ today: browserToday(), fiscalYearStartMonth: 1 });
 
   return (
     <div className="space-y-4">
-      {tabs.length > 1 && <Tabs tabs={tabs} active={tab} onChange={setActive} label="Portfolio views" idPrefix="home" />}
+      {(tabs.length > 1 || tab === "payments") && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {tabs.length > 1 && <Tabs tabs={tabs} active={tab} onChange={setActive} label="Portfolio views" idPrefix="home" />}
+          {tab === "payments" && (
+            <div className="ml-auto">
+              <PeriodFilter
+                value={paymentsPeriod}
+                onChange={setPaymentsPeriod}
+                today={paymentsCalendar.today}
+                fiscalYearStartMonth={paymentsCalendar.fiscalYearStartMonth}
+                compact
+              />
+            </div>
+          )}
+        </div>
+      )}
       <TabPanel idPrefix="home" id={tab}>
         {tab === "overview" && <OverviewTab variant={variant} onOpenProject={onOpenProject} />}
         {tab === "kpis" && <ProgrammeKpisPage onOpenProject={onOpenProject} />}
         {tab === "visits" && <VisitPlannerPage embedded />}
-        {tab === "payments" && <PortfolioPaymentsTab onOpenProject={onOpenProject} />}
+        {tab === "payments" && (
+          <PortfolioPaymentsTab
+            onOpenProject={onOpenProject}
+            period={paymentsPeriod}
+            onPeriodChange={setPaymentsPeriod}
+            calendar={paymentsCalendar}
+            onCalendarChange={setPaymentsCalendar}
+          />
+        )}
         {tab === "pipeline" && <PipelineTab />}
       </TabPanel>
     </div>

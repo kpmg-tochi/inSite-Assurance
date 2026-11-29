@@ -343,7 +343,7 @@ async function buildPack(projectId: string, zip: ZipFileWriter) {
     .map((e) => ({ date: day(e.createdAt), event: e.summaryText }));
   const milestoneEvents = milestones.map((m) => ({
     date: m.completedAt ? day(m.completedAt) : m.dueDate ?? '—',
-    event: `Milestone "${m.label}"${m.projectContractorId ? ' (contractor)' : ''}: ${m.status.toLowerCase()}${m.dueDate ? `, due ${m.dueDate}` : ''}`,
+    event: `Contract milestone "${m.label}"${m.projectContractorId ? ' (contractor)' : ''}: ${m.status.toLowerCase()}${m.dueDate ? `, due ${m.dueDate}` : ''}`,
   }));
   const timeline = [...phaseEvents, ...milestoneEvents].sort((a, b) => a.date.localeCompare(b.date));
   const payments = paymentRows.map((r) => ({

@@ -168,7 +168,7 @@ export function SiteSection({ projectId, setup, readOnly }: StepProps) {
               ))}
             </select>
             <p className="mt-1 text-[11px] text-slate-500">
-              Dates on this project (monitoring visit days, deadlines, milestones) are counted in this zone.
+              Dates on this project (monitoring visit days, deadlines, contract milestones) are counted in this zone.
             </p>
             <FieldError form={form} name="timezone" />
           </div>

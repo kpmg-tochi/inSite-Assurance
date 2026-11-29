@@ -40,6 +40,15 @@ export const SEEDED_DEMO_ACCOUNTS = [
     initials: "BA",
   },
   {
+    roleCode: "PROCUREMENT_OFFICER",
+    roleTitle: "Procurement Officer",
+    name: "Zainab Abdullahi",
+    organization: "Universal Basic Education Commission (UBEC)",
+    email: "procurement@ubec.test",
+    credential: "Uploads needs assessments, submits the portfolio, assigns lots in the procurement plan",
+    initials: "ZA",
+  },
+  {
     roleCode: "UBEC_ME_OFFICER",
     roleTitle: "M&E Officer",
     name: "Ngozi Eze",

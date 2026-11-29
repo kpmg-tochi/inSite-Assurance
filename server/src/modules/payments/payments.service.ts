@@ -277,7 +277,7 @@ export async function recordPayment(projectId: string, webUser: WebJwtPayload, i
       action: 'PAYMENT_RECORDED',
       summaryText:
         `Recorded ${PAYMENT_KIND_LABELS[input.kind].toLowerCase()} ${input.reference} of ${fmtNgn(gross)} paid on ${input.paidOn}` +
-        (sprint ? ` for sprint ${sprint.number} (${sprint.name})` : '') +
+        (sprint ? ` for work phase ${sprint.number} (${sprint.name})` : '') +
         (held > 0 ? ` (${fmtNgn(held)} retention held, ${fmtNgn(net)} net).` : '.') +
         (exceptions.length ? ` Exceptions: ${exceptions.join(', ')}.` : ''),
       payload: {

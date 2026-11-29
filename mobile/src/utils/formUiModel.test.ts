@@ -19,7 +19,6 @@ import {
   plannedQuantityText,
   recheckMetaText,
   reviewIssueGroups,
-  screenStatusText,
   sentPhotosOfDay,
   timeInZone,
   visitDayFor,
@@ -203,7 +202,6 @@ describe('sections and review', () => {
       groups.slice(0, -1).map((g) => g.screenIndex),
       [...groups.slice(0, -1).map((g) => g.screenIndex)].sort((a, b) => (a ?? 0) - (b ?? 0))
     );
-    assert.match(screenStatusText(check, screens[0].key), /^\d+ to fix$/);
     assert.equal(findingsCountText(0), 'No findings will be raised.');
     assert.equal(findingsCountText(2), 'This will raise 2 findings.');
   });

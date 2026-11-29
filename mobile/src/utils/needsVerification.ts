@@ -34,6 +34,8 @@ import {
   type VisitFormAnswerInput,
   type VisitFormSnapshot,
 } from '@insite/shared';
+import { FORM_SCOPE_TITLE, type FormScopeBanner } from './formScope';
+import { answeredTabKeys } from './formTabs';
 import type { VisitDot } from './visitCalendar';
 import type { StatusBadge } from './visitText';
 import { formatDay } from './visitText';
@@ -591,6 +593,28 @@ export function verificationFormButton(access: VerificationFormAccess): string |
 /** Shown when the phone gave no location (permission refused or no GPS fix in time). */
 export const NO_LOCATION_FIX_MESSAGE =
   'The phone could not get a location. Turn on location for the app, step into the open and try again.';
+
+/**
+ * The scope banner of the verification form and its review: the sites of the proposed project, before
+ * any works (a verification is not a project and covers no work phase).
+ */
+export function verificationScopeBanner(form: Pick<NeedsVerificationForm, 'context' | 'sites'>): FormScopeBanner {
+  const n = form.sites.length;
+  const what = form.context.purpose === 'BEAP_REVIEW' ? 'BEAP site visit' : 'site verification';
+  const sites = n === 1 ? 'the site' : `the ${n} sites`;
+  return { title: FORM_SCOPE_TITLE, text: `This ${what} covers ${sites} listed for proposed project ${form.context.reference}, before any works.`, details: [] };
+}
+
+/** Tabs already worked in when a saved draft opens: answered blocks, and sites with a recorded location. */
+export function verificationAnsweredTabKeys(
+  screens: Parameters<typeof answeredTabKeys>[0],
+  draft: Pick<NeedsVerificationDraft, 'answers' | 'siteLocations'>
+): Set<string> {
+  const out = answeredTabKeys(screens, draft.answers);
+  const keys = new Set(screens.map((s) => s.key));
+  for (const l of draft.siteLocations) if (keys.has(siteBlockKey(l.siteNumber))) out.add(siteBlockKey(l.siteNumber));
+  return out;
+}
 
 /** "3 of 4 sites located". */
 export function locatedSitesText(siteCount: number, locations: Array<{ siteNumber: number }>, siteNumbers: number[]): string {

@@ -210,7 +210,7 @@ export async function buildScopeWorkbook(data: WorkbookBuildData): Promise<Buffe
     'Project: fill in the project details: delivery model, State, lot title (the category of project, e.g. "Renovation of Public Schools"), funding source, intervention year and budget. On a draft, empty project fields take these values; existing values are not overwritten.',
     'Sites: one row per school, numbered 1, 2, 3… Pick the school level and the LGA from the lists (the LGA list follows the State on the Project sheet). Add the address, or the latitude and longitude in decimal degrees. A one-school project can leave this sheet empty.',
     'Sprints (work phases): one row per work phase, numbered 1, 2, 3… in date order. Work phases may differ in length and leave gaps, but may not overlap.',
-    'Facility units: one row per physical facility on site (e.g. "Ground floor male toilet"). Pick the facility from the list. Give each unit its own Unit ID (U01, U02…) and, on a project with several sites, the site number it belongs to. Supply items (furniture, equipment) need a quantity.',
+    'Facility units: one row per physical facility on site (e.g. "Ground floor male toilet"). Pick the facility from the list and the work phases it starts and ends in (columns Start sprint and End sprint). Give each unit its own Unit ID (U01, U02…) and, on a project with several sites, the site number it belongs to. Supply items (furniture, equipment) need a quantity.',
     'BoQ: one row per bill line. Pick the Unit ID of the facility unit it belongs to and the unit of measure. Rates and amounts are in naira. Amount is quantity × rate and is recomputed on upload.',
     'Do not rename the sheets or the column headers, and keep the title rows above the headers.',
     'Upload the file on New project (Upload needs assessment) to create the draft from it, or import it on a draft\'s "BoQ & work phases" step (Import needs assessment). You will see what will be saved, with any errors, before anything is saved.',
@@ -378,7 +378,7 @@ export async function buildScopeWorkbook(data: WorkbookBuildData): Promise<Buffe
   const unitHeaders = [...SCOPE_WORKBOOK_COLUMNS.units, SCOPE_WORKBOOK_UNIT_SITE_COLUMN];
   const unitsLast = ROWS.units + HR;
   const units = wb.addWorksheet(S.units, { properties: { tabColor: { argb: COLOR.primary } } });
-  titleBand(units, unitHeaders.length, sheetTitle(S.units), hint('One row per physical facility on site. Supply items need a quantity. Site no.: the school on the Sites sheet.'));
+  titleBand(units, unitHeaders.length, sheetTitle(S.units), hint('One row per physical facility on site. Supply items need a quantity. Start sprint and End sprint: the work phase numbers from the Sprints sheet. Site no.: the school on the Sites sheet.'));
   headerRow(units, unitHeaders, [12, 32, 44, 14, 16, 14, 14, 10]);
   tableBody(units, [{ align: 'center' }, {}, { wrap: true }, { numFmt: QTY, align: 'right' }, { align: 'center' }, { align: 'center' }, { align: 'center' }, { align: 'center' }], unitsLast);
   data.units.forEach((u, i) => {
@@ -440,7 +440,7 @@ export async function buildScopeWorkbook(data: WorkbookBuildData): Promise<Buffe
 
   // Sprints
   const sprints = wb.addWorksheet(S.sprints, { properties: { tabColor: { argb: COLOR.primary } } });
-  titleBand(sprints, SCOPE_WORKBOOK_COLUMNS.sprints.length, sheetTitle(S.sprints), hint('One row per work phase, numbered 1, 2, 3… in date order; work phases may not overlap.'));
+  titleBand(sprints, SCOPE_WORKBOOK_COLUMNS.sprints.length, sheetTitle('Work phases'), hint('One row per work phase, numbered 1, 2, 3… in date order; work phases may not overlap.'));
   headerRow(sprints, SCOPE_WORKBOOK_COLUMNS.sprints, [8, 32, 16, 16, 70]);
   tableBody(sprints, [{ align: 'center' }, {}, { numFmt: DATE, align: 'center' }, { numFmt: DATE, align: 'center' }, { wrap: true }], sprintsLast);
   data.sprints.forEach((s, i) => {

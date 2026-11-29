@@ -105,7 +105,7 @@ export function HandoverTab({ project }: { project: ProjectSummaryDto }) {
             <>
               <StatusText label={state} tone={tone} />
               <Dot />
-              <span>Phase: {CONSTRUCTION_PHASE_LABELS[phase]}</span>
+              <span>Stage: {CONSTRUCTION_PHASE_LABELS[phase]}</span>
               {latest && (
                 <>
                   <Dot />

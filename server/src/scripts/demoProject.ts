@@ -12,7 +12,13 @@ import type { RegisterWorkbookData } from "../modules/projectRegister/registerWo
 
 export const DEMO_PROJECT = {
   name: "WASH upgrade, Government Primary School Dawakin Tofa",
-  code: "PRG-110",
+  /**
+   * Needs pipeline wave 5: the converted 2027-DI-001 draft as the demo database (overlay) codes it once
+   * procurement@ opens the new WASH lot (2027 LOT 1 is story #11, so it is LOT 2). Printed on the PDFs.
+   */
+  code: "LOT 2 BATCH 1 (2027)",
+  /** The proposal it was converted from. */
+  proposalReference: "2027-DI-001",
   school: "Government Primary School, Dawakin Tofa",
   stateLocation: "Kano State",
   /** Client demo updates (wave 2): the State row and the lot title (C3). */
@@ -27,12 +33,13 @@ export const DEMO_PROJECT = {
   longitude: 8.3354,
   deliveryModel: "Direct Intervention",
   typeCode: "CENTRAL",
-  budgetNgn: 48_500_000,
+  /** The funded amount at appropriation (demo pack file 16), which becomes the draft budget. */
+  budgetNgn: 48_702_500,
   contractSumNgn: 46_490_000,
   /** UBEC IRL register fields (filled from the needs assessment). */
-  interventionYear: 2026,
+  interventionYear: 2027,
   fundingSource: "UBEC Intervention Fund",
-  contractReference: "UBEC/DI/2026/110",
+  contractReference: "UBEC/DI/2027/L2-B1",
   contractor: "Kurmi Waterworks & Construction Ltd",
   headTeacher: "Mallam Ibrahim Yusuf (Head teacher)",
   strategicJustification:

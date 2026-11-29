@@ -159,7 +159,7 @@ export function ContractRulesEditor({ value, onChange }: { value: ContractRules;
                       className={`${inputCls} font-mono`}
                       value={m.key}
                       maxLength={48}
-                      title="Lower-case letters, digits and dashes. Payment milestones and other milestones refer to it."
+                      title="Lower-case letters, digits and dashes. Other contract milestones and closure checklist items refer to it."
                       onChange={(e) => {
                         setKeyTouched(new Set([...keyTouched, i]));
                         const next = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "");
