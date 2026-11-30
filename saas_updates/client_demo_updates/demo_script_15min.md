@@ -2,7 +2,7 @@
 
 **Written:** 2026-11-29; **updated** 2026-11-30 (the two reports are seeded, only the remediation is live; Pixel mirrored with scrcpy). **For:** the presenter of the client demo. One presenter, web as the **System Administrator** for speed and the phone as the **Resident Supervisor**; every step says aloud **who does it in real life**. Longer version and recovery table: [demo_script.md](demo_script.md); logins: [demo_accounts.md](demo_accounts.md).
 
-**The demo project is Demo 4: LOT 1 BATCH 6 (2026)**, "Construction of a Block of Two (2) Classrooms with Office & Store at LGEA Primary School, Ikoyi" (Direct Intervention, Lagos, Eti-Osa; contractor Lagoon City Contractors Ltd), seeded by the demo overlay (story 19 in `server/src/db/seedDemoOverlay.ts`). Its boundary covers **all of Ikoyi and Victoria Island** (plus 100 m): the follow-up photo must be taken there, as a photo outside the boundary blocks Submit. The phone's **Fill this page** button exists only in the field app's demo build.
+**The demo project is Demo 4: LOT 1 BATCH 6 (2026)**, "Construction of a Block of Two (2) Classrooms with Office & Store at LGEA Primary School, Ikoyi" (Direct Intervention, Lagos, Eti-Osa; contractor Lagoon City Contractors Ltd), seeded by the demo overlay (story 19 in `server/src/db/seedDemoOverlay.ts`). Its boundary covers **all of Ikoyi (Banana Island included) and Victoria Island**, with a margin to the west edge of Lekki Phase 1 (plus 100 m): the follow-up photo must be taken there, as a photo outside the boundary blocks Submit. The phone's **Fill this page** button exists only in the field app's demo build.
 
 ## Running order
 
@@ -25,7 +25,7 @@
 
 | When | Do |
 | :--- | :--- |
-| Seed day | Reseed (`cd server && SEED_PROFILE=ubec-demo npm run prisma:seed`) on the demo day or the day before (the reports are 9 and 2 days before the seed day; the work phase ends 2 days after it), take a `pg_dump` snapshot, rehearse, restore the snapshot. Done for 30 Nov 2026: `../insite_db_backups/insite_assurance_2026-11-30_demo-ready-demo4.dump` (restore steps in [demo_accounts.md](demo_accounts.md)). |
+| Seed day | Reseed (`cd server && SEED_PROFILE=ubec-demo npm run prisma:seed`) on the demo day or the day before (the reports are 9 and 2 days before the seed day; the work phase ends 2 days after it), take a `pg_dump` snapshot, rehearse, restore the snapshot. Done for 30 Nov 2026: `../insite_db_backups/insite_assurance_2026-11-30_demo-ready-demo4-wide.dump` (boundary widened to all of Banana Island) (restore steps in [demo_accounts.md](demo_accounts.md)). |
 | Phone | The **Pixel 7**, not the emulator (real GPS and camera). Field app **demo build** installed on it, location on, plugged into the laptop by USB, mirrored with **scrcpy** (setup below). Be in Ikoyi or Victoria Island. |
 | 15 min before | Web signed in as `admin@ubec.test` on **Needs assessment**, cycle "Direct Intervention 2027". Second tab: LOT 1 BATCH 6 (2026) → Overview. Third tab: LOT 1 BATCH 1 (2026) → Monitoring → Findings (the fallback). |
 | 15 min before | Phone signed in as **Musa Danladi, Resident Supervisor** (Demo accounts), scrcpy window open on the laptop, placed where the meeting's screen share shows it beside the browser. |

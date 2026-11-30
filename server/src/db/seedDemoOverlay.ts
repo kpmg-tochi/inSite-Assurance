@@ -282,17 +282,17 @@ const STORIES: Story[] = [
 ];
 
 /**
- * Demo 4's boundary: Ikoyi (Obalende to Banana Island, Parkview and Dolphin Estate) and Victoria
- * Island (Bar Beach to Oniru), [longitude, latitude], clockwise from Obalende. The project's tolerance
+ * Demo 4's boundary: Ikoyi (Obalende to all of Banana Island, Parkview and Dolphin Estate) and Victoria
+ * Island (Bar Beach to Oniru), with a margin to the east (the western edge of Lekki Phase 1), [longitude, latitude], clockwise from Obalende. The project's tolerance
  * band (100 m) adds a margin round it.
  */
 const DEMO4_PERIMETER: Array<[number, number]> = [
   [3.395, 6.46],
-  [3.415, 6.4705],
-  [3.45, 6.4725],
-  [3.4655, 6.45],
-  [3.4705, 6.433],
-  [3.45, 6.412],
+  [3.415, 6.4735],
+  [3.455, 6.479],
+  [3.476, 6.462],
+  [3.478, 6.44],
+  [3.455, 6.41],
   [3.405, 6.405],
   [3.392, 6.435],
 ];
