@@ -128,6 +128,8 @@ Without `SEED_PROFILE=ubec-demo` you get the normal seed (`PRG-…` codes, the t
 
 ## Snapshot and restore for rehearsals
 
+**Quickest (2026-11-30):** from `server/`, stop the API, then `npm run demo:restore` (the demo-ready snapshot `insite_assurance_2026-11-30_demo-ready-demo4-wide.dump`; another file: `npm run demo:restore -- <file>.dump`), then `npm run dev`. `npm run demo:snapshot -- <name>` takes a snapshot. Both read `DATABASE_URL` from `server/.env` (local databases only) and use the folder `../insite_db_backups`. The manual steps below do the same.
+
 Take a snapshot right after the reseed; restore it after every rehearsal instead of reseeding. Use the connection string from `DATABASE_URL` in `server/.env` **without** its `?schema=public` suffix (`pg_dump` refuses Prisma's `schema` parameter). Do not paste the string into shared notes: it holds the password.
 
 | Placeholder | Meaning |
