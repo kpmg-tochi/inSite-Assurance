@@ -129,10 +129,10 @@ import {
  *
  * Demo 4 (#19, `client_demo_updates/demo_script_15min.md`): kick-off held 50 days ago and every
  * pre-completion contract milestone done (stage Execution); one site and one facility unit (a block of
- * two classrooms at 70 %, raised by a routine report accepted 6 days ago); a single work phase "Roof and
- * finishes complete" ending 3 days after the seed day; one interim payment; a routine monitoring visit
- * on the day after the seed day (the demo day: seed the day before) published and confirmed for the
- * Resident Supervisor (form frozen, no follow-up checks). The project boundary is
+ * two classrooms); a single work phase "Roof and finishes complete" ending 2 days after the seed day; one
+ * interim payment; two routine reports by the Resident Supervisor accepted by the M&E Officer through
+ * the real acceptance: a clean one 9 days ago (85 %) and one 2 days ago (100 %) whose "PPE worn: No"
+ * raised the minor PPE finding, still open: the demo plans the follow-up live. The project boundary is
  * a perimeter around Ikoyi (with Banana Island, Parkview and Dolphin Estate) and Victoria Island
  * (`DEMO4_PERIMETER`), because the presenter takes the photos live from there and a photo outside the
  * boundary blocks Submit on the phone.
@@ -1686,8 +1686,6 @@ async function createCapture(
  * payment through the real service, today's visit with a form frozen by the real form library.
  */
 async function demo4Story(ctx: Ctx, projectId: string): Promise<void> {
-  // The demo runs the day after the seed: its visit, the work phase end and the earlier report count from then.
-  const demoDay = addDays(ctx.today, 1);
   const geofence = ProjectGeofenceSchema.parse({ mode: "PERIMETER", perimeterCoordinates: DEMO4_PERIMETER, siteLabel: "Ikoyi and Victoria Island" });
   await prisma.project.update({
     where: { id: projectId },
@@ -1702,14 +1700,14 @@ async function demo4Story(ctx: Ctx, projectId: string): Promise<void> {
   const sum = await lightScope(
     ctx,
     projectId,
-    [["Roof and finishes complete", -40, 3]],
+    [["Roof and finishes complete", -40, 2]],
     [
       {
         facility: "CLASSROOM",
         label: "Block of two classrooms with office & store",
         startSprint: 1,
         endSprint: 1,
-        progressPct: 70,
+        progressPct: 60,
         lines: [
           ["Substructure: excavation, foundations and ground floor slab", "m2", 210, 95_000],
           ["Superstructure: block walls, columns, lintels and roof", "m2", 210, 140_000],
@@ -1718,7 +1716,6 @@ async function demo4Story(ctx: Ctx, projectId: string): Promise<void> {
       },
     ]
   );
-  await acceptedVisit(ctx, projectId, ctx.resident, 6, "ROUTINE", "Routine monitoring visit: roof covering complete; plastering under way inside the classrooms. Workers in PPE.", true);
   const sprint = await prisma.projectSprint.findFirstOrThrow({ where: { projectId, number: 1 }, select: { id: true } });
   await recordPayment(projectId, ctx.finance, {
     kind: "INTERIM",
@@ -1728,41 +1725,32 @@ async function demo4Story(ctx: Ctx, projectId: string): Promise<void> {
     description: "Interim payment 1: roof structure and block work",
     sprintId: sprint.id,
   });
-  // The demo day's routine visit, published three days before it and confirmed by the Resident Supervisor.
-  await prisma.$transaction(
-    async (tx) => {
-      const form = await freezeVisitFormSnapshot(tx, {
-        projectId,
-        visitKind: "ROUTINE",
-        visitDate: demoDay,
-        rechecks: [],
-        completedUnitIds: await completedUnitIdsFor(tx, projectId),
-        builtAt: new Date(`${addDays(demoDay, -3)}T08:00:00.000Z`),
-        builtByUserId: ctx.monitor.userId,
-      });
-      await tx.visit.create({
-        data: {
-          projectId,
-          visitKind: "ROUTINE",
-          status: "PLANNED",
-          originalPlannedDate: demoDay,
-          plannedDate: demoDay,
-          sprintId: sprint.id,
-          confirmation: "CONFIRMED",
-          confirmedAt: new Date(`${addDays(demoDay, -2)}T07:40:00.000Z`),
-          formSnapshotId: form.id,
-          formHash: form.contentSha256,
-          formAssembledAt: new Date(`${addDays(demoDay, -3)}T08:00:00.000Z`),
-          submissionDeadline: addDays(demoDay, 2),
-          publishedAt: new Date(`${addDays(demoDay, -3)}T08:00:00.000Z`),
-          publishedByUserId: ctx.monitor.userId,
-          createdByUserId: ctx.monitor.userId,
-          assignees: { create: { userId: ctx.resident.userId, isLead: true } },
-        },
-      });
-    },
-    { timeout: 60_000 }
-  );
+}
+
+/** Demo 4's two routine reports (after its site exists): a clean one, then one that raised the PPE finding. */
+const DEMO4_REPORTS: Demo1Report[] = [
+  {
+    daysAgo: 9,
+    progress: { U01: 85 },
+    workmanship: 4,
+    onProgramme: 4,
+    summary: "Routine monitoring visit: plastering complete inside both classrooms; painting, doors and windows under way. Workers in PPE; site tidy.",
+  },
+  {
+    daysAgo: 2,
+    progress: { U01: 100 },
+    workmanship: 5,
+    onProgramme: 5,
+    ppeNotWorn: true,
+    ppeComment: "Two painters on the scaffolding without helmets or harnesses.",
+    summary:
+      "Routine monitoring visit: the block is complete: painting, doors and windows done, office and store fitted. Two painters on the scaffolding without helmets or harnesses: finding raised and the site agent told on the day.",
+  },
+];
+
+async function demo4MonitoringStory(ctx: Ctx, projectId: string): Promise<void> {
+  const env = await reportEnv(ctx, projectId);
+  for (const r of DEMO4_REPORTS) await seedRoutineReport(ctx, projectId, r, env);
 }
 
 // ---- 7. Demo 1 monitoring story (real acceptance) ------------------------------------------------
@@ -1775,6 +1763,8 @@ interface Demo1Report {
   onProgramme: number;
   summary: string;
   ppeNotWorn?: boolean;
+  /** The officer's comment on "PPE worn: No" (default: labourers on the roof). */
+  ppeComment?: string;
   rectify?: boolean;
 }
 
@@ -1808,133 +1798,164 @@ const DEMO1_REPORTS: Demo1Report[] = [
  * progress and the STALLED fact); the visit and submission rows and the captures are written directly
  * (light demo data), photos geotagged at the unit's school. Then interim payments in three quarters.
  */
-async function demo1MonitoringStory(ctx: Ctx, projectId: string): Promise<void> {
+/** Who reports and reviews, the reporter's seed field session, and the project's sites and units. */
+interface ReportEnv {
+  reporter: WebJwtPayload;
+  reviewer: WebJwtPayload;
+  sessionId: string;
+  sites: Awaited<ReturnType<typeof prisma.projectSite.findMany>>;
+  siteById: Map<string, Awaited<ReturnType<typeof prisma.projectSite.findMany>>[number]>;
+  unitById: Map<string, { id: string; code: string; siteId: string | null; label: string }>;
+  idByCode: Map<string, string>;
+  /** Placeholder photo counter, shared across a project's reports. */
+  seed: number;
+}
+
+async function reportEnv(ctx: Ctx, projectId: string): Promise<ReportEnv> {
   const reporter = ctx.resident;
-  const reviewer = ctx.monitor;
-  const sessionId = await fieldSession(reporter, projectId);
   const sites = await prisma.projectSite.findMany({ where: { projectId }, orderBy: { siteNumber: "asc" } });
-  const siteById = new Map(sites.map((s) => [s.id, s]));
   const units = await prisma.facilityUnit.findMany({ where: { projectId }, select: { id: true, code: true, siteId: true, label: true } });
-  const unitById = new Map(units.map((u) => [u.id, u]));
-  const idByCode = new Map(units.map((u) => [u.code, u.id]));
-  let seed = 0;
-  for (const r of DEMO1_REPORTS) {
-    const date = addDays(ctx.today, -r.daysAgo);
-    const at = new Date(`${date}T10:30:00.000Z`);
-    const submittedAt = new Date(`${date}T13:05:00.000Z`);
-    const approvedAt = new Date(`${addDays(date, 1)}T09:15:00.000Z`);
-    const progress = new Map<string, number>();
-    for (const [code, pct] of Object.entries(r.progress)) if (idByCode.has(code)) progress.set(idByCode.get(code)!, pct);
-    await prisma.$transaction(
-      async (tx) => {
-        const rechecks = (await recheckInputsForProject(tx, projectId, TZ)).filter((x) => x.raisedDate < date);
-        const form = await freezeVisitFormSnapshot(tx, {
+  return {
+    reporter,
+    reviewer: ctx.monitor,
+    sessionId: await fieldSession(reporter, projectId),
+    sites,
+    siteById: new Map(sites.map((x) => [x.id, x])),
+    unitById: new Map(units.map((u) => [u.id, u])),
+    idByCode: new Map(units.map((u) => [u.code, u.id])),
+    seed: 0,
+  };
+}
+
+/**
+ * One routine report by the Resident Supervisor, accepted by the M&E Officer through the real
+ * acceptance (`acceptSubmission`: findings from the form rules, follow-up checks, unit progress);
+ * visit, submission and captures written directly (light demo data), photos geotagged at the school.
+ */
+async function seedRoutineReport(ctx: Ctx, projectId: string, r: Demo1Report, env: ReportEnv): Promise<void> {
+  const { reporter, reviewer, sessionId, sites, siteById, unitById, idByCode } = env;
+  let seed = env.seed;
+  const date = addDays(ctx.today, -r.daysAgo);
+  const at = new Date(`${date}T10:30:00.000Z`);
+  const submittedAt = new Date(`${date}T13:05:00.000Z`);
+  const approvedAt = new Date(`${addDays(date, 1)}T09:15:00.000Z`);
+  const progress = new Map<string, number>();
+  for (const [code, pct] of Object.entries(r.progress)) if (idByCode.has(code)) progress.set(idByCode.get(code)!, pct);
+  await prisma.$transaction(
+    async (tx) => {
+      const rechecks = (await recheckInputsForProject(tx, projectId, TZ)).filter((x) => x.raisedDate < date);
+      const form = await freezeVisitFormSnapshot(tx, {
+        projectId,
+        visitKind: "ROUTINE",
+        visitDate: date,
+        rechecks,
+        completedUnitIds: await completedUnitIdsFor(tx, projectId),
+        builtAt: new Date(`${addDays(date, -3)}T08:00:00.000Z`),
+        builtByUserId: reviewer.userId,
+      });
+      const specs: CaptureSpec[] = [];
+      const photo = (path: string, unitId: string | null): CaptureRef => {
+        const unit = unitId ? unitById.get(unitId) : undefined;
+        const site = (unit?.siteId ? siteById.get(unit.siteId) : undefined) ?? sites[0];
+        seed += 1;
+        const spec: CaptureSpec = {
+          clientCaptureId: crypto.randomUUID(),
+          path,
+          unitId,
+          latitude: round6(site.latitude! + ((seed % 5) - 2) * 0.00012),
+          longitude: round6(site.longitude! + ((seed % 3) - 1) * 0.00015),
+          progress: unitId ? (progress.get(unitId) ?? 60) : (r.progress.U01 ?? 60),
+          seed,
+          caption: unit ? `${unit.label}, ${site.schoolName}` : site.schoolName,
+        };
+        specs.push(spec);
+        return { clientCaptureId: spec.clientCaptureId, unitId, kind: "PHOTO" };
+      };
+      const answers = seedAnswers(form.snapshot, {
+        progress,
+        overrides: {
+          [WORKMANSHIP_PATH]: { value: r.workmanship, comment: null },
+          "s:PROGRESS/on-programme": { value: r.onProgramme, comment: null },
+          ...(r.ppeNotWorn ? { "s:HEALTH_SAFETY/ppe-worn": { value: "NO", comment: r.ppeComment ?? "Two labourers on the roof without helmets or harnesses." } } : {}),
+        },
+        recheck: () =>
+          r.rectify
+            ? { value: "YES", comment: `Rectified on the routine monitoring visit of ${date}: every worker on site in a helmet, boots and a high-visibility vest; harnesses in use on the roof.` }
+            : { value: "NO", comment: "Not yet rectified." },
+        photo,
+        extraPhotoPaths: r.ppeNotWorn ? ["s:HEALTH_SAFETY/ppe-worn"] : [],
+      });
+      const site1 = sites[0];
+      const geotag = {
+        latitude: site1.latitude,
+        longitude: site1.longitude,
+        accuracyMeters: 6,
+        isMocked: false,
+        capturedAt: at.toISOString(),
+        isWithinGeofence: true,
+        geofenceStatus: "INSIDE",
+        distanceOutsideMeters: 0,
+        distanceFromSiteMeters: 18,
+      };
+      const visit = await tx.visit.create({
+        data: {
           projectId,
           visitKind: "ROUTINE",
-          visitDate: date,
-          rechecks,
-          completedUnitIds: await completedUnitIdsFor(tx, projectId),
-          builtAt: new Date(`${addDays(date, -3)}T08:00:00.000Z`),
-          builtByUserId: reviewer.userId,
-        });
-        const specs: CaptureSpec[] = [];
-        const photo = (path: string, unitId: string | null): CaptureRef => {
-          const unit = unitId ? unitById.get(unitId) : undefined;
-          const site = (unit?.siteId ? siteById.get(unit.siteId) : undefined) ?? sites[0];
-          seed += 1;
-          const spec: CaptureSpec = {
-            clientCaptureId: crypto.randomUUID(),
-            path,
-            unitId,
-            latitude: round6(site.latitude! + ((seed % 5) - 2) * 0.00012),
-            longitude: round6(site.longitude! + ((seed % 3) - 1) * 0.00015),
-            progress: unitId ? (progress.get(unitId) ?? 60) : (r.progress.U01 ?? 60),
-            seed,
-            caption: unit ? `${unit.label}, ${site.schoolName}` : site.schoolName,
-          };
-          specs.push(spec);
-          return { clientCaptureId: spec.clientCaptureId, unitId, kind: "PHOTO" };
-        };
-        const answers = seedAnswers(form.snapshot, {
-          progress,
-          overrides: {
-            [WORKMANSHIP_PATH]: { value: r.workmanship, comment: null },
-            "s:PROGRESS/on-programme": { value: r.onProgramme, comment: null },
-            ...(r.ppeNotWorn ? { "s:HEALTH_SAFETY/ppe-worn": { value: "NO", comment: "Two labourers on the roof without helmets or harnesses." } } : {}),
-          },
-          recheck: () =>
-            r.rectify
-              ? { value: "YES", comment: `Rectified on the routine monitoring visit of ${date}: every worker on site in a helmet, boots and a high-visibility vest; harnesses in use on the roof.` }
-              : { value: "NO", comment: "Not yet rectified." },
-          photo,
-          extraPhotoPaths: r.ppeNotWorn ? ["s:HEALTH_SAFETY/ppe-worn"] : [],
-        });
-        const site1 = sites[0];
-        const geotag = {
-          latitude: site1.latitude,
-          longitude: site1.longitude,
-          accuracyMeters: 6,
-          isMocked: false,
-          capturedAt: at.toISOString(),
-          isWithinGeofence: true,
+          status: "SUBMITTED",
+          originalPlannedDate: date,
+          plannedDate: date,
+          sprintId: await sprintOn(tx, projectId, date),
+          confirmation: "CONFIRMED",
+          confirmedAt: new Date(`${addDays(date, -2)}T07:40:00.000Z`),
+          formSnapshotId: form.id,
+          formHash: form.contentSha256,
+          formAssembledAt: new Date(`${addDays(date, -3)}T08:00:00.000Z`),
+          submissionDeadline: addDays(date, 2),
+          publishedAt: new Date(`${addDays(date, -3)}T08:00:00.000Z`),
+          publishedByUserId: reviewer.userId,
+          createdByUserId: reviewer.userId,
+          checkInAt: at,
+          checkInGeotag: geotag as unknown as Prisma.InputJsonValue,
+          checkInGeofenceStatus: "INSIDE",
+          checkInByUserId: reporter.userId,
+          assignees: { create: { userId: reporter.userId, isLead: true } },
+        },
+      });
+      const submission = await tx.visitSubmission.create({
+        data: {
+          clientSubmissionId: crypto.randomUUID(),
+          visitId: visit.id,
+          projectId,
+          submittedByUserId: reporter.userId,
+          fieldSessionId: sessionId,
+          reporterName: reporter.fullName,
+          reporterRoleName: reporter.roleName,
+          formSnapshotId: form.id,
+          formHash: form.contentSha256,
+          answersJson: answers as unknown as Prisma.InputJsonValue,
+          overallFinding: r.ppeNotWorn ? "MINOR_ISSUES" : "SATISFACTORY",
+          summaryText: r.summary,
+          submissionGeotag: { ...geotag, capturedAt: submittedAt.toISOString() } as unknown as Prisma.InputJsonValue,
           geofenceStatus: "INSIDE",
-          distanceOutsideMeters: 0,
-          distanceFromSiteMeters: 18,
-        };
-        const visit = await tx.visit.create({
-          data: {
-            projectId,
-            visitKind: "ROUTINE",
-            status: "SUBMITTED",
-            originalPlannedDate: date,
-            plannedDate: date,
-            sprintId: await sprintOn(tx, projectId, date),
-            confirmation: "CONFIRMED",
-            confirmedAt: new Date(`${addDays(date, -2)}T07:40:00.000Z`),
-            formSnapshotId: form.id,
-            formHash: form.contentSha256,
-            formAssembledAt: new Date(`${addDays(date, -3)}T08:00:00.000Z`),
-            submissionDeadline: addDays(date, 2),
-            publishedAt: new Date(`${addDays(date, -3)}T08:00:00.000Z`),
-            publishedByUserId: reviewer.userId,
-            createdByUserId: reviewer.userId,
-            checkInAt: at,
-            checkInGeotag: geotag as unknown as Prisma.InputJsonValue,
-            checkInGeofenceStatus: "INSIDE",
-            checkInByUserId: reporter.userId,
-            assignees: { create: { userId: reporter.userId, isLead: true } },
-          },
-        });
-        const submission = await tx.visitSubmission.create({
-          data: {
-            clientSubmissionId: crypto.randomUUID(),
-            visitId: visit.id,
-            projectId,
-            submittedByUserId: reporter.userId,
-            fieldSessionId: sessionId,
-            reporterName: reporter.fullName,
-            reporterRoleName: reporter.roleName,
-            formSnapshotId: form.id,
-            formHash: form.contentSha256,
-            answersJson: answers as unknown as Prisma.InputJsonValue,
-            overallFinding: r.ppeNotWorn ? "MINOR_ISSUES" : "SATISFACTORY",
-            summaryText: r.summary,
-            submissionGeotag: { ...geotag, capturedAt: submittedAt.toISOString() } as unknown as Prisma.InputJsonValue,
-            geofenceStatus: "INSIDE",
-            confirmedAt: submittedAt,
-            receivedAt: submittedAt,
-            status: "PENDING_APPROVAL",
-          },
-        });
-        for (const spec of specs) await createCapture(tx, ctx, { projectId, sessionId, reporter, submissionId: submission.id, at }, spec);
-        const outbox: AcceptanceOutbox = { emails: [], refreshProjects: new Set() };
-        await acceptSubmission(tx, submission.id, { actor: webVisitActor(reviewer), pushes: [], outbox, notifyOfficer: false, now: approvedAt });
-        // Findings it raised are dated on the acceptance (the seed runs today).
-        await tx.finding.updateMany({ where: { visitSubmissionId: submission.id }, data: { createdAt: approvedAt } });
-      },
-      { timeout: 60_000 }
-    );
-  }
+          confirmedAt: submittedAt,
+          receivedAt: submittedAt,
+          status: "PENDING_APPROVAL",
+        },
+      });
+      for (const spec of specs) await createCapture(tx, ctx, { projectId, sessionId, reporter, submissionId: submission.id, at }, spec);
+      const outbox: AcceptanceOutbox = { emails: [], refreshProjects: new Set() };
+      await acceptSubmission(tx, submission.id, { actor: webVisitActor(reviewer), pushes: [], outbox, notifyOfficer: false, now: approvedAt });
+      // Findings it raised are dated on the acceptance (the seed runs today).
+      await tx.finding.updateMany({ where: { visitSubmissionId: submission.id }, data: { createdAt: approvedAt } });
+    },
+    { timeout: 60_000 }
+  );
+  env.seed = seed;
+}
+
+async function demo1MonitoringStory(ctx: Ctx, projectId: string): Promise<void> {
+  const env = await reportEnv(ctx, projectId);
+  for (const r of DEMO1_REPORTS) await seedRoutineReport(ctx, projectId, r, env);
 
   // Interim payments in three quarters of the current fiscal year (the period filter shows them apart);
   // seedPhase16 recorded the one 12 days ago.
@@ -3177,6 +3198,7 @@ export async function seedDemoOverlay(): Promise<void> {
     await placeUnits(ctx, projectId, siteIds, SITE_PLANS[s.n]);
   }
   await demo1MonitoringStory(ctx, demo1);
+  await demo4MonitoringStory(ctx, idByStory.get(19)!);
   await ratingReports(ctx, idByStory);
   // #17's contractor stays Inactive until its signed contract is on file: make sure none is.
   await prisma.projectDocument.deleteMany({ where: { projectId: idByStory.get(17)!, documentType: { code: "CONTRACT" } } });

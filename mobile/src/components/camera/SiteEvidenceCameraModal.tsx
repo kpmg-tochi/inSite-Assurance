@@ -9,9 +9,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatHeading } from '@insite/shared';
+import { GradientHeaderLayout } from '../common/GradientHeaderLayout';
+import { FORM_COLORS, formStyles } from '../form/formStyles';
+import { cardShadow, componentShadow, defaultColors } from '../../styles/commonStyles';
 import { InSiteCamera } from './InSiteCamera';
 import type { CameraCaptureResult } from './types';
 
@@ -102,27 +104,27 @@ export const SiteEvidenceCameraModal: React.FC<Props> = ({
           }}
         />
       ) : (
-        <View style={[styles.reviewRoot, { paddingTop: Math.max(insets.top + 8, 20) }]}>
-          <StatusBar style="light" />
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerRow}>
-              <Text style={styles.headerTitle}>
-                Site photos ({capturedPhotos.length})
-              </Text>
-              <TouchableOpacity onPress={resetAndClose} activeOpacity={0.7}>
-                <Text style={styles.cancelText}>Discard</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.headerSub}>
-              {latestGps
-                ? `Location: ${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}${latestHeading}`
-                : 'Captured offline · GPS pending'}
-            </Text>
-          </View>
-
+        <GradientHeaderLayout
+          title={`Site photos (${capturedPhotos.length})`}
+          subtitle={
+            latestGps
+              ? `Location: ${latestGps.latitude.toFixed(5)}, ${latestGps.longitude.toFixed(5)}${latestHeading}`
+              : 'Captured offline · GPS pending'
+          }
+          rightAction={
+            <TouchableOpacity onPress={resetAndClose} activeOpacity={0.7} style={styles.discardBtn}>
+              <Text style={styles.discardText}>Discard</Text>
+            </TouchableOpacity>
+          }
+          scrollable={false}
+          contentContainerStyle={styles.reviewBody}
+        >
           {/* Multi-Photo Grid Preview */}
-          <ScrollView contentContainerStyle={styles.gridScroll} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.gridScrollView}
+            contentContainerStyle={styles.gridScroll}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.photoGrid}>
               {capturedPhotos.map((photo, index) => (
                 <View
@@ -141,6 +143,7 @@ export const SiteEvidenceCameraModal: React.FC<Props> = ({
                     style={styles.removeTileBtn}
                     onPress={() => handleRemovePhoto(index)}
                     activeOpacity={0.8}
+                    hitSlop={REMOVE_HIT_SLOP}
                     accessibilityLabel={`Remove photo ${index + 1}`}
                   >
                     <Text style={styles.removeTileText}>✕</Text>
@@ -186,45 +189,42 @@ export const SiteEvidenceCameraModal: React.FC<Props> = ({
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </GradientHeaderLayout>
       )}
     </Modal>
   );
 };
 
+/** 36 pt circle + 4 pt slop on each side = a 44 pt touch target. */
+const REMOVE_HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
+
 const styles = StyleSheet.create({
-  reviewRoot: {
-    flex: 1,
-    backgroundColor: '#0F172A',
+  reviewBody: {
+    padding: 0,
+    paddingBottom: 0,
+    backgroundColor: defaultColors.background,
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
-    gap: 3,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  discardBtn: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: 12,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
   },
-  headerTitle: {
+  discardText: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  cancelText: {
-    color: '#FDA4AF',
     fontSize: 13,
     fontWeight: '700',
   },
-  headerSub: {
-    color: '#A7D8CB',
-    fontSize: 11,
+  gridScrollView: {
+    flex: 1,
   },
   gridScroll: {
-    padding: 16,
+    padding: 20,
     gap: 14,
   },
   photoGrid: {
@@ -235,12 +235,13 @@ const styles = StyleSheet.create({
   gridTile: {
     width: '48%',
     aspectRatio: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#020617',
+    padding: 6,
+    borderRadius: 16,
+    backgroundColor: FORM_COLORS.card,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: defaultColors.border,
     position: 'relative',
+    ...cardShadow,
   },
   gridTileSingle: {
     width: '100%',
@@ -249,85 +250,77 @@ const styles = StyleSheet.create({
   gridImage: {
     width: '100%',
     height: '100%',
+    borderRadius: 11,
+    backgroundColor: '#E2E8F0',
   },
   removeTileBtn: {
     position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    top: 12,
+    right: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderColor: defaultColors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    ...componentShadow,
   },
   removeTileText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+    color: FORM_COLORS.text,
+    fontSize: 15,
     fontWeight: '800',
   },
   angleBadge: {
     position: 'absolute',
-    bottom: 8,
-    left: 8,
-    backgroundColor: 'rgba(12, 35, 60, 0.85)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    bottom: 12,
+    left: 12,
+    backgroundColor: FORM_COLORS.brand,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
   },
   angleBadgeText: {
     color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  addAnotherBtn: {
-    borderWidth: 1.5,
-    borderColor: '#FFBF00',
-    borderStyle: 'dashed',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    backgroundColor: 'rgba(56, 189, 248, 0.08)',
-  },
-  addAnotherText: {
-    color: '#FFBF00',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  footer: {
-    backgroundColor: '#1E293B',
-    padding: 16,
-    paddingBottom: 26,
-    borderTopWidth: 1,
-    borderTopColor: '#334155',
-    gap: 10,
-  },
-  captionLabel: {
-    color: '#CBD5E1',
     fontSize: 11,
     fontWeight: '700',
   },
+  addAnotherBtn: {
+    ...formStyles.secondaryButton,
+    minHeight: 48,
+    alignItems: 'center',
+    borderColor: FORM_COLORS.brand,
+    backgroundColor: FORM_COLORS.card,
+  },
+  addAnotherText: {
+    ...formStyles.secondaryButtonText,
+    color: FORM_COLORS.brand,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  footer: {
+    backgroundColor: FORM_COLORS.card,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: FORM_COLORS.border,
+    gap: 12,
+  },
+  captionLabel: {
+    ...formStyles.label,
+  },
   captionInput: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 12,
-    color: '#0F172A',
-    minHeight: 68,
-    textAlignVertical: 'top',
+    ...formStyles.input,
+    marginTop: 0,
   },
   submitBtn: {
-    backgroundColor: '#00715D',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
+    ...formStyles.primaryButton,
+    minHeight: 48,
   },
   submitBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
+    ...formStyles.primaryButtonText,
   },
 });
-
