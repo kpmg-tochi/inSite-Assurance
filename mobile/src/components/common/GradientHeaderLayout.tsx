@@ -54,14 +54,15 @@ export const GradientHeaderLayout: React.FC<GradientHeaderLayoutProps> = ({
               ) : (
                 title
               )}
-              {subtitle && (
-                <Text style={styles.headerSubtitle}>{subtitle}</Text>
-              )}
             </View>
           </View>
           {rightAction && (
             <View style={styles.rightActionWrap}>{rightAction}</View>
           )}
+        </View>
+
+        <View>
+          {!!subtitle && <Text style={styles.headerSubtitle}>{subtitle}</Text>}
         </View>
 
         {headerChildren && (

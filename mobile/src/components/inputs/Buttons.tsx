@@ -9,7 +9,13 @@ import {
   ViewStyle,
 } from "react-native";
 import { defaultShadow } from "../../styles/commonStyles";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import {
+  Feather,
+  FontAwesome5,
+  FontAwesome6,
+  MaterialCommunityIcons,
+  Octicons,
+} from "@expo/vector-icons";
 import { useActiveBranding } from "../../context/ProfileContext";
 
 interface PrimaryButtonProps {
@@ -95,7 +101,10 @@ export const BackButton: FC<BackButtonProps> = ({
  * Back to Home (the dashboard: calendar and every project) from anywhere in a project. Home is where
  * officers switch project, so every project-level screen carries this in its header.
  */
-export const HomeButton: FC<{ onPress: () => void; color?: string }> = ({ onPress, color = "#FFF" }) => (
+export const HomeButton: FC<{ onPress: () => void; color?: string }> = ({
+  onPress,
+  color = "#FFF",
+}) => (
   <TouchableOpacity
     onPress={onPress}
     style={styles.iconButtonContent}
@@ -103,8 +112,8 @@ export const HomeButton: FC<{ onPress: () => void; color?: string }> = ({ onPres
     accessibilityLabel="Home: all projects"
     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
   >
-    <MaterialCommunityIcons name="home-outline" size={24} color={color} />
-    <Text style={{ color, fontSize: 10, fontWeight: "600" }}>Home</Text>
+    <Octicons name="home" size={18} color={color} />
+    {/* <Text style={{ color, fontSize: 10, fontWeight: "600" }}>Home</Text> */}
   </TouchableOpacity>
 );
 
@@ -127,7 +136,9 @@ export const IconButton: FC<IconButtonProps> = ({
       style={styles.iconButtonContent}
       accessibilityRole="button"
       // Screen readers read the label, not the icon font's private glyph.
-      accessibilityLabel={text ?? icon.charAt(0).toUpperCase() + icon.slice(1).replace(/-/g, " ")}
+      accessibilityLabel={
+        text ?? icon.charAt(0).toUpperCase() + icon.slice(1).replace(/-/g, " ")
+      }
     >
       <MaterialCommunityIcons name={icon} size={24} color={color} />
       {!!text && <Text style={{ color, fontSize: 8 }}>{text}</Text>}

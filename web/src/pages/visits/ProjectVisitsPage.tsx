@@ -87,12 +87,12 @@ const REPORT_TABS: Array<{
     intro:
       "Problems raised by monitoring reports, followed until the contractor corrects them and a monitoring visit confirms it.",
   },
-  {
-    id: "site-log",
-    label: "Site log",
-    intro:
-      "Photos, voice notes and notes officers record on site outside a monitoring visit.",
-  },
+  // {
+  //   id: "site-log",
+  //   label: "Site log",
+  //   intro:
+  //     "Photos, voice notes and notes officers record on site outside a monitoring visit.",
+  // },
 ];
 
 const PLAN_VIEWS = ["calendar", "list"] as const;
