@@ -63,3 +63,8 @@ qa/screenshots/
 # Agent
 .playwright-mcp/
 qa/screenshots/
+
+# Video
+ video/public/captures/
+ video/public/audio/
+ video/out/
